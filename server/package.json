@@ -1,0 +1,24 @@
+{
+  "name": "@salon/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc && node -e \"import('node:fs').then(fs=>{fs.mkdirSync('dist/games/impostor',{recursive:true});fs.mkdirSync('dist/games/quien-soy',{recursive:true});fs.copyFileSync('src/games/impostor/decks.json','dist/games/impostor/decks.json');fs.copyFileSync('src/games/quien-soy/decks.json','dist/games/quien-soy/decks.json');})\"",
+    "typecheck": "tsc --noEmit",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@salon/shared": "*",
+    "express": "^5.1.0",
+    "firebase-admin": "^13.2.0",
+    "helmet": "^8.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.14.0",
+    "tsx": "^4.19.3"
+  }
+}

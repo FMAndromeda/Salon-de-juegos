@@ -1,0 +1,117 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Perfil privado de usuario autenticado (Google o invitado anónimo).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID", "maxLength": 128 },
+        "displayName": { "type": "string", "description": "Nombre o apodo visible", "maxLength": 60 },
+        "photoURL": { "type": ["string", "null"], "description": "Avatar opcional", "maxLength": 2048 },
+        "email": { "type": ["string", "null"], "description": "Correo de Google (privado, nunca expuesto)", "maxLength": 320 },
+        "isGuest": { "type": "boolean", "description": "True para usuarios anónimos invitados" },
+        "role": { "type": "string", "description": "Rol del usuario", "pattern": "^(member|admin)$" },
+        "salonUnlocked": { "type": "boolean", "description": "True si tiene acceso al lobby general" },
+        "preferences": { "type": "object", "description": "Preferencias visuales (tema oscuro/claro)" },
+        "createdAtMs": { "type": "number", "description": "Epoch ms de creación" },
+        "lastSeenAtMs": { "type": "number", "description": "Epoch ms de último acceso" }
+      },
+      "required": ["uid", "displayName", "photoURL", "email", "isGuest", "role", "salonUnlocked", "preferences", "createdAtMs", "lastSeenAtMs"]
+    },
+    "DiscordTable": {
+      "title": "DiscordTable",
+      "description": "Mesa de voz de Discord con enlace HTTPS permanente.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "ID estable de mesa", "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "description": "Nombre visible (ej. Mesa 1)", "maxLength": 48 },
+        "inviteUrl": { "type": "string", "description": "Enlace HTTPS de Discord", "maxLength": 256, "pattern": "^https://(discord[.]gg|discord[.]com/invite)/[A-Za-z0-9_-]+$" },
+        "order": { "type": "number", "description": "Orden de visualización" },
+        "active": { "type": "boolean", "description": "Mesa activa y seleccionable" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de última modificación" }
+      },
+      "required": ["id", "name", "inviteUrl", "order", "active", "updatedAtMs"]
+    },
+    "Room": {
+      "title": "Room",
+      "description": "Estado público de una sala privada multijugador (solo escritura vía backend).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Código único de 6 caracteres", "maxLength": 6, "pattern": "^[A-HJ-NP-Z2-9]{6}$" },
+        "code": { "type": "string", "description": "Código de invitación", "maxLength": 6, "pattern": "^[A-HJ-NP-Z2-9]{6}$" },
+        "gameType": { "type": "string", "description": "Identificador del juego", "maxLength": 40 },
+        "engineFamily": { "type": "number", "description": "Familia de motor (1-5)" },
+        "status": { "type": "string", "description": "Estado de la sala", "pattern": "^(waiting|playing|finished|archived)$" },
+        "visibility": { "type": "string", "description": "Visibilidad en lobby", "pattern": "^(lobby|code_only)$" },
+        "isOpenInLobby": { "type": "boolean", "description": "Flag indexado para listar salas abiertas sin índice compuesto" },
+        "playMode": { "type": "string", "description": "live o async (reservado Fase 3)", "pattern": "^(live|async)$" },
+        "hostId": { "type": "string", "description": "UID del anfitrión actual", "maxLength": 128 },
+        "memberIds": { "type": "array", "description": "Lista única de UIDs miembros" },
+        "players": { "type": "object", "description": "Mapa uid -> RoomPlayer" },
+        "maxPlayers": { "type": "number", "description": "Capacidad máxima" },
+        "config": { "type": "object", "description": "Configuración validada del juego" },
+        "discordTableId": { "type": ["string", "null"], "description": "ID opcional de mesa de voz", "maxLength": 64 },
+        "discordTableSnapshot": { "type": ["object", "null"], "description": "Instantánea de la mesa de voz" },
+        "turn": { "type": ["object", "null"], "description": "Resumen de turno para el lobby" },
+        "gameState": { "type": ["object", "null"], "description": "Vista pública proyectada del juego" },
+        "winnerSummary": { "type": ["object", "null"], "description": "Resultado final de la ronda" },
+        "roundNumber": { "type": "number", "description": "Número de partida/revancha" },
+        "createdAtMs": { "type": "number", "description": "Epoch ms de creación" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" },
+        "expiresAtMs": { "type": "number", "description": "Epoch ms de caducidad para limpieza gratuita" }
+      },
+      "required": ["id", "code", "gameType", "engineFamily", "status", "visibility", "isOpenInLobby", "playMode", "hostId", "memberIds", "players", "maxPlayers", "config", "discordTableId", "discordTableSnapshot", "turn", "gameState", "winnerSummary", "roundNumber", "createdAtMs", "updatedAtMs", "expiresAtMs"]
+    },
+    "RoomSecret": {
+      "title": "RoomSecret",
+      "description": "Vista privada proyectada para un único jugador dentro de una sala.",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string", "description": "Código de sala", "maxLength": 6 },
+        "userId": { "type": "string", "description": "UID propietario del secreto", "maxLength": 128 },
+        "gameType": { "type": "string", "description": "Identificador del juego", "maxLength": 40 },
+        "roundNumber": { "type": "number", "description": "Número de partida" },
+        "data": { "type": "object", "description": "Datos privados proyectados por el motor" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" },
+        "expiresAtMs": { "type": "number", "description": "Epoch ms de caducidad" }
+      },
+      "required": ["roomId", "userId", "gameType", "roundNumber", "data", "updatedAtMs", "expiresAtMs"]
+    },
+    "RoomServerState": {
+      "title": "RoomServerState",
+      "description": "Estado completo autoritativo exclusivo del servidor (inaccesible desde clientes).",
+      "type": "object",
+      "properties": {
+        "version": { "type": "number", "description": "Versión incremental" },
+        "gameType": { "type": "string", "description": "Identificador del juego", "maxLength": 40 },
+        "roundNumber": { "type": "number", "description": "Número de partida" },
+        "state": { "type": "object", "description": "Estado íntegro del motor" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" },
+        "expiresAtMs": { "type": "number", "description": "Epoch ms de caducidad" }
+      },
+      "required": ["version", "gameType", "roundNumber", "state", "updatedAtMs", "expiresAtMs"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Perfil privado de cada usuario; lectura exclusiva del propietario (get) y escritura exclusiva del backend."
+    },
+    "/discordTables/{tableId}": {
+      "schema": "DiscordTable",
+      "description": "Mesas de voz activas de Discord; lectura exclusiva para usuarios Google verificados con acceso al salón y escritura exclusiva de admins vía backend."
+    },
+    "/rooms/{roomId}": {
+      "schema": "Room",
+      "description": "Salas privadas de juego; lectura para miembros o usuarios Google verificados con acceso al salón si isOpenInLobby == true."
+    },
+    "/rooms/{roomId}/secrets/{userId}": {
+      "schema": "RoomSecret",
+      "description": "Datos ocultos proyectados por jugador; lectura (get) exclusiva del propio userId miembro de la sala."
+    },
+    "/rooms/{roomId}/serverState/{docId}": {
+      "schema": "RoomServerState",
+      "description": "Estado completo solo-servidor; acceso denegado para todos los clientes."
+    }
+  }
+}

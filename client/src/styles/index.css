@@ -1,0 +1,126 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --bg: #f6f4ef;
+  --surface: #ffffff;
+  --surface-muted: #ede9e0;
+  --border: rgba(24, 24, 27, 0.11);
+  --text: #18181b;
+  --text-muted: #52525b;
+  --accent: #d97706;
+  --accent-strong: #b45309;
+  --accent-soft: rgba(217, 119, 6, 0.12);
+  --danger: #dc2626;
+  --success: #059669;
+  --discord: #5865f2;
+}
+
+.dark {
+  --bg: #0f1117;
+  --surface: #171b26;
+  --surface-muted: #1f2535;
+  --border: rgba(255, 255, 255, 0.09);
+  --text: #f4f2ec;
+  --text-muted: #a1a7b8;
+  --accent: #f59e0b;
+  --accent-strong: #fbbf24;
+  --accent-soft: rgba(245, 158, 11, 0.15);
+  --danger: #f87171;
+  --success: #34d399;
+  --discord: #5865f2;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100dvh;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.font-display {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.card-salon {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+}
+
+.btn-primary {
+  background-color: var(--accent);
+  color: #14120c;
+  font-weight: 700;
+  border-radius: 0.9rem;
+  min-height: 48px;
+  transition: transform 120ms ease, filter 120ms ease;
+}
+
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.btn-secondary {
+  background-color: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  border-radius: 0.9rem;
+  min-height: 48px;
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.btn-secondary:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.btn-secondary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.input-salon {
+  background-color: var(--surface-muted);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  min-height: 48px;
+  padding: 0 1rem;
+  outline: none;
+  transition: border-color 150ms ease;
+}
+
+.input-salon:focus {
+  border-color: var(--accent);
+}
+
+.pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}

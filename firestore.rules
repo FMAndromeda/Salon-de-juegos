@@ -1,0 +1,103 @@
+rules_version = '2';
+
+// Assumed Data Model (Phase 1 active collections; all mutations happen exclusively via backend Admin SDK):
+// - users/{userId}: { uid: string, displayName: string, photoURL: string|null, email: string|null, isGuest: bool, role: 'member'|'admin', salonUnlocked: bool, preferences: map, createdAtMs: number, lastSeenAtMs: number }
+// - discordTables/{tableId}: { id: string, name: string, inviteUrl: string (https://discord.gg/...), order: number, active: bool, updatedAtMs: number }
+// - rooms/{roomId}: { id: string, code: string, gameType: string, engineFamily: number, status: 'waiting'|'playing'|'finished'|'archived', visibility: 'lobby'|'code_only', isOpenInLobby: bool, playMode: 'live'|'async', hostId: string, memberIds: list<string>, players: map, maxPlayers: number, config: map, discordTableId: string|null, discordTableSnapshot: map|null, turn: map|null, gameState: map|null, winnerSummary: map|null, roundNumber: number, createdAtMs: number, updatedAtMs: number, expiresAtMs: number }
+// - rooms/{roomId}/secrets/{userId}: { roomId: string, userId: string, gameType: string, roundNumber: number, data: map, updatedAtMs: number, expiresAtMs: number }
+// - rooms/{roomId}/serverState/{docId}: { version: number, gameType: string, roundNumber: number, state: map, updatedAtMs: number, expiresAtMs: number }
+//
+// Access Matrix (Client is 100% read-only; all writes go through authenticated backend API transactions):
+// - users/{userId}: get -> owner only (request.auth.uid == userId); list/create/update/delete -> false.
+// - discordTables/{tableId}: get/list -> verified Google user with salonUnlocked == true and active == true; create/update/delete -> server only (false).
+// - rooms/{roomId}: get/list -> member (request.auth.uid in memberIds) OR verified Google user with salonUnlocked == true when isOpenInLobby == true; create/update/delete -> server only (false).
+// - rooms/{roomId}/secrets/{userId}: get -> owner who is also listed in parent rooms/{roomId}.memberIds; list/create/update/delete -> false.
+// - rooms/{roomId}/serverState/{docId}: get/list/create/update/delete -> server only (false).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isGoogleUser() {
+      return isAuthenticated()
+        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'google.com'
+        && request.auth.token.get('email_verified', false) == true;
+    }
+
+    function hasSalonUnlocked() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('salonUnlocked', false) == true;
+    }
+
+    function isRoomMember(roomId) {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/rooms/$(roomId))
+        && request.auth.uid in get(/databases/$(database)/documents/rooms/$(roomId)).data.get('memberIds', []);
+    }
+
+    // Perfil privado del propio usuario (contiene email; nunca visible a terceros)
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list, create, update, delete: if false;
+    }
+
+    // Mesas de voz de Discord: solo lectura para cuentas Google con acceso al salón y mesas activas.
+    // Los invitados dentro de una sala reciben su enlace asignado vía room.discordTableSnapshot.
+    match /discordTables/{tableId} {
+      allow get: if isGoogleUser()
+        && hasSalonUnlocked()
+        && resource != null
+        && resource.data.get('active', false) == true;
+      allow list: if isGoogleUser()
+        && hasSalonUnlocked()
+        && resource.data.active == true;
+      allow create, update, delete: if false;
+    }
+
+    // Salas privadas de juego: 3 capas con aislamiento estricto
+    match /rooms/{roomId} {
+      allow get: if isAuthenticated()
+        && resource != null
+        && (
+          (('memberIds' in resource.data) && request.auth.uid in resource.data.memberIds)
+          || (
+            isGoogleUser()
+            && hasSalonUnlocked()
+            && resource.data.get('isOpenInLobby', false) == true
+          )
+        );
+      allow list: if isAuthenticated() && (
+        request.auth.uid in resource.data.memberIds
+        || (
+          isGoogleUser()
+          && hasSalonUnlocked()
+          && resource.data.isOpenInLobby == true
+        )
+      );
+      allow create, update, delete: if false;
+
+      // Vista privada proyectada para un único jugador miembro (roles ocultos o asimetría invertida)
+      match /secrets/{userId} {
+        allow get: if isOwner(userId) && isRoomMember(roomId);
+        allow list, create, update, delete: if false;
+      }
+
+      // Verdad completa exclusiva del servidor: inaccesible para cualquier cliente
+      match /serverState/{docId} {
+        allow get, list, create, update, delete: if false;
+      }
+    }
+
+    // Denegar por defecto cualquier otra ruta
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
