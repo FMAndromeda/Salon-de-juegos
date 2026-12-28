@@ -1,18 +1,28 @@
 rules_version = '2';
 
-// Assumed Data Model (Phase 1 active collections; all mutations happen exclusively via backend Admin SDK):
+// Assumed Data Model (Phase 1 + Phase 2 active collections; all mutations happen exclusively via backend Admin SDK):
 // - users/{userId}: { uid: string, displayName: string, photoURL: string|null, email: string|null, isGuest: bool, role: 'member'|'admin', salonUnlocked: bool, preferences: map, createdAtMs: number, lastSeenAtMs: number }
 // - discordTables/{tableId}: { id: string, name: string, inviteUrl: string (https://discord.gg/...), order: number, active: bool, updatedAtMs: number }
 // - rooms/{roomId}: { id: string, code: string, gameType: string, engineFamily: number, status: 'waiting'|'playing'|'finished'|'archived', visibility: 'lobby'|'code_only', isOpenInLobby: bool, playMode: 'live'|'async', hostId: string, memberIds: list<string>, players: map, maxPlayers: number, config: map, discordTableId: string|null, discordTableSnapshot: map|null, turn: map|null, gameState: map|null, winnerSummary: map|null, roundNumber: number, createdAtMs: number, updatedAtMs: number, expiresAtMs: number }
 // - rooms/{roomId}/secrets/{userId}: { roomId: string, userId: string, gameType: string, roundNumber: number, data: map, updatedAtMs: number, expiresAtMs: number }
 // - rooms/{roomId}/serverState/{docId}: { version: number, gameType: string, roundNumber: number, state: map, updatedAtMs: number, expiresAtMs: number }
+// - contentPacks/{packId}: { id: string, gameType: string, title: string, description: string, authorUid: string, authorName: string, itemCount: number, items: list, createdAtMs: number, updatedAtMs: number }
+// - matches/{matchId}: { id: string, roomCode: string, gameType: string, scoringCategory: string, seasonId: string, durationMs: number, finishedAtMs: number, participantUids: list<string>, result: map }
+// - userStats/{userId}/games/{gameType}: { uid: string, gameType: string, played: number, wins: number, podiums: number, losses: number, draws: number, elo: number, bestScore: number|null, bestTimeMs: number|null, bestAttempts: number|null, avgAccuracy: number|null, updatedAtMs: number }
+// - seasons/{seasonId}: { id: string, label: string, isAllTime: bool, totalMatches: number, updatedAtMs: number, topStandings: list }
+// - seasons/{seasonId}/gameRankings/{gameType}: { seasonId: string, gameType: string, scoringCategory: string, minMatchesForRank: number, updatedAtMs: number, rawByUser: map, rankings: list }
+// - seasons/{seasonId}/standings/{userId}: { seasonId: string, uid: string, displayName: string, photoURL: string|null, medalPoints: number, goldCount: number, silverCount: number, bronzeCount: number, gamesRanked: number, breakdown: list, updatedAtMs: number }
 //
-// Access Matrix (Client is 100% read-only; all writes go through authenticated backend API transactions):
+// Access Matrix (Client is 100% read-only; all writes and all Phase 2 reads go through authenticated backend API endpoints):
 // - users/{userId}: get -> owner only (request.auth.uid == userId); list/create/update/delete -> false.
 // - discordTables/{tableId}: get/list -> verified Google user with salonUnlocked == true and active == true; create/update/delete -> server only (false).
 // - rooms/{roomId}: get/list -> member (request.auth.uid in memberIds) OR verified Google user with salonUnlocked == true when isOpenInLobby == true; create/update/delete -> server only (false).
 // - rooms/{roomId}/secrets/{userId}: get -> owner who is also listed in parent rooms/{roomId}.memberIds; list/create/update/delete -> false.
 // - rooms/{roomId}/serverState/{docId}: get/list/create/update/delete -> server only (false).
+// - contentPacks/{packId}: read/write -> server only (false); mediated by /api/packs.
+// - matches/{matchId}: read/write -> server only (false); immutable server ledger.
+// - userStats/{userId}/games/{gameType}: read/write -> server only (false).
+// - seasons/{seasonId} (+ gameRankings, standings): read/write -> server only (false); mediated by /api/rankings/seasons*.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -66,7 +76,7 @@ service cloud.firestore {
       allow get: if isAuthenticated()
         && resource != null
         && (
-          (('memberIds' in resource.data) && request.auth.uid in resource.data.memberIds)
+          (('memberIds' in resource.data) && resource.data.memberIds is list && request.auth.uid in resource.data.memberIds)
           || (
             isGoogleUser()
             && hasSalonUnlocked()
@@ -92,6 +102,31 @@ service cloud.firestore {
       // Verdad completa exclusiva del servidor: inaccesible para cualquier cliente
       match /serverState/{docId} {
         allow get, list, create, update, delete: if false;
+      }
+    }
+
+    // Colecciones de Fase 2 mediadas exclusivamente por el backend (API REST con Admin SDK)
+    match /contentPacks/{packId} {
+      allow read, write: if false;
+    }
+
+    match /matches/{matchId} {
+      allow read, write: if false;
+    }
+
+    match /userStats/{userId}/games/{gameType} {
+      allow read, write: if false;
+    }
+
+    match /seasons/{seasonId} {
+      allow read, write: if false;
+
+      match /gameRankings/{gameType} {
+        allow read, write: if false;
+      }
+
+      match /standings/{userId} {
+        allow read, write: if false;
       }
     }
 

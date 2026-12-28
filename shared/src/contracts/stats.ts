@@ -1,6 +1,86 @@
-import type { GameType } from './game.js';
+import type { GameType, ScoringCategory } from './game.js';
 
-/** Reservado para Fase 2: estadísticas crudas por usuario (Google) y juego */
+export interface RawGameStat {
+  uid: string;
+  displayName: string;
+  photoURL: string | null;
+  gameType: GameType;
+  scoringCategory: Exclude<ScoringCategory, 'cooperative'>;
+  played: number;
+  wins: number;
+  podiums: number;
+  losses: number;
+  draws: number;
+  elo: number;
+  rankSum: number;
+  bestScore: number | null;
+  bestTimeMs: number | null;
+  bestAttempts: number | null;
+  accuracySum: number;
+  accuracyCount: number;
+  updatedAtMs: number;
+}
+
+export interface GameRankingRow {
+  uid: string;
+  displayName: string;
+  photoURL: string | null;
+  rank: number;
+  provisional: boolean;
+  played: number;
+  wins: number;
+  podiums: number;
+  winRate: number;
+  avgRank: number;
+  elo: number;
+  bestScore: number | null;
+  bestTimeMs: number | null;
+  bestAttempts: number | null;
+  avgAccuracy: number | null;
+  metricLabel: string;
+}
+
+export interface SeasonGameRankingDoc {
+  seasonId: string;
+  gameType: GameType;
+  scoringCategory: Exclude<ScoringCategory, 'cooperative'>;
+  minMatchesForRank: number;
+  updatedAtMs: number;
+  rawByUser: Record<string, RawGameStat>;
+  rankings: GameRankingRow[];
+}
+
+export interface MedalBreakdownEntry {
+  gameType: GameType;
+  rank: number;
+  points: number;
+}
+
+/** Copa del Salón mensual e histórica (5 / 3 / 1 pts por puesto en cada juego) */
+export interface SeasonStandingDoc {
+  seasonId: string;
+  uid: string;
+  displayName: string;
+  photoURL: string | null;
+  medalPoints: number;
+  goldCount: number;
+  silverCount: number;
+  bronzeCount: number;
+  gamesRanked: number;
+  breakdown: MedalBreakdownEntry[];
+  updatedAtMs: number;
+}
+
+export interface SeasonSummaryDoc {
+  id: string;
+  label: string;
+  isAllTime: boolean;
+  totalMatches: number;
+  updatedAtMs: number;
+  topStandings: SeasonStandingDoc[];
+}
+
+/** Estadísticas crudas globales por usuario (Google) y juego */
 export interface UserGameStatsDoc {
   uid: string;
   gameType: GameType;
@@ -12,19 +92,8 @@ export interface UserGameStatsDoc {
   elo: number;
   bestScore: number | null;
   bestTimeMs: number | null;
+  bestAttempts: number | null;
   avgAccuracy: number | null;
-  updatedAtMs: number;
-}
-
-/** Reservado para Fase 2: Copa del Salón mensual (5 / 3 / 1 pts por puesto) */
-export interface SeasonStandingDoc {
-  seasonId: string;
-  uid: string;
-  displayName: string;
-  medalPoints: number;
-  goldCount: number;
-  silverCount: number;
-  bronzeCount: number;
   updatedAtMs: number;
 }
 
@@ -37,4 +106,10 @@ export interface GroupRecordDoc {
   perfectClears: number;
   badges: string[];
   updatedAtMs: number;
+}
+
+export interface SeasonDetailResponse {
+  season: SeasonSummaryDoc;
+  standings: SeasonStandingDoc[];
+  gameRankings: SeasonGameRankingDoc[];
 }

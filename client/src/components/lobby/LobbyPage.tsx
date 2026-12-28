@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
+  BookOpen,
   Crown,
   ExternalLink,
   Hash,
@@ -9,6 +10,7 @@ import {
   Play,
   Plus,
   Sparkles,
+  Trophy,
   Users,
 } from 'lucide-react';
 import {
@@ -211,6 +213,7 @@ export function LobbyPage() {
                     </span>
                   </div>
                   <p className="text-sm text-[var(--text-muted)]">{game.description}</p>
+                  <p className="text-xs font-medium text-[var(--accent)]">{game.durationLabel}</p>
                 </article>
               ))}
             </div>
@@ -253,6 +256,25 @@ export function LobbyPage() {
             </button>
           )}
         </div>
+
+        {session.canAccessSalonQueries && (
+          <div className="grid grid-cols-2 gap-2.5 sm:hidden">
+            <Link
+              to="/rankings"
+              className="btn-secondary flex items-center justify-center gap-2 text-sm"
+            >
+              <Trophy className="h-4 w-4 text-[var(--accent)]" />
+              Copa del Salón
+            </Link>
+            <Link
+              to="/packs"
+              className="btn-secondary flex items-center justify-center gap-2 text-sm"
+            >
+              <BookOpen className="h-4 w-4" />
+              Bancos JSON
+            </Link>
+          </div>
+        )}
 
         {/* 1. Mis partidas activas */}
         <section className="space-y-2.5">
@@ -315,7 +337,7 @@ export function LobbyPage() {
         </section>
 
         {/* 2. Salas abiertas (solo cuentas Google con acceso) */}
-        {!session.isGuest && session.salonUnlocked && (
+        {session.canAccessSalonQueries && (
           <section className="space-y-2.5">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Salas abiertas

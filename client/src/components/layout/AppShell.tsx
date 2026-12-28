@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Dices, LogOut, Moon, Settings, Sun } from 'lucide-react';
+import { BookOpen, Dices, LogOut, Moon, Settings, Sun, Trophy } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 
 interface AppShellProps {
@@ -39,6 +39,29 @@ export function AppShell({ children, headerExtra, onOpenAdmin, hideLogoLink }: A
 
           <div className="flex items-center gap-1.5">
             {headerExtra}
+
+            {session?.canAccessSalonQueries && (
+              <>
+                <Link
+                  to="/rankings"
+                  aria-label="Ranking y Copa del Salón"
+                  title="Ranking"
+                  className="flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 text-xs font-semibold text-[var(--text)] hover:brightness-110"
+                >
+                  <Trophy className="h-4 w-4 text-[var(--accent)]" />
+                  <span className="hidden sm:inline">Ranking</span>
+                </Link>
+                <Link
+                  to="/packs"
+                  aria-label="Bancos de preguntas"
+                  title="Bancos"
+                  className="flex h-10 items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-2.5 text-xs font-semibold text-[var(--text)] hover:brightness-110"
+                >
+                  <BookOpen className="h-4 w-4" />
+                  <span className="hidden sm:inline">Bancos</span>
+                </Link>
+              </>
+            )}
 
             {session?.role === 'admin' && onOpenAdmin && (
               <button

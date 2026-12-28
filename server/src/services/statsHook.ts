@@ -1,15 +1,18 @@
-import type { MatchResult } from '@salon/shared';
+import type { MatchResult, RoomPlayer } from '@salon/shared';
+import { recordCompletedMatch } from './statsService.js';
 
 /**
- * Hook de estadísticas y clasificaciones.
- *
- * En FASE 1 es intencionalmente un no-op (no persiste estadísticas en Firestore).
- * En FASE 2 registrará:
- * - matches/{matchId}
- * - userStats/{userId}/games/{gameType} (solo cuentas Google, excluyendo invitados)
- * - seasons/{YYYY-MM}/gameRankings/{gameType} y standings/{userId} (Copa del Salón 5/3/1)
- * - groupRecords/{gameType} (para juegos cooperativos de Fase 3)
+ * Hook de estadísticas y clasificaciones (activado en FASE 2).
+ * Fail-safe: un error puntual de ranking nunca interrumpe el final de la partida.
  */
-export async function onMatchFinished(_result: MatchResult | null): Promise<void> {
-  // No-op en Fase 1 por decisión de diseño.
+export async function onMatchFinished(
+  result: MatchResult | null,
+  meta: { roomCode: string; players: RoomPlayer[] }
+): Promise<void> {
+  if (!result) return;
+  try {
+    await recordCompletedMatch(result, meta);
+  } catch (err) {
+    console.warn('No se pudieron registrar estadísticas de la partida:', err);
+  }
 }

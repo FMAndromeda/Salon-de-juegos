@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc && node -e \"import('node:fs').then(fs=>{fs.mkdirSync('dist/games/impostor',{recursive:true});fs.mkdirSync('dist/games/quien-soy',{recursive:true});fs.copyFileSync('src/games/impostor/decks.json','dist/games/impostor/decks.json');fs.copyFileSync('src/games/quien-soy/decks.json','dist/games/quien-soy/decks.json');})\"",
+    "build": "tsc && node -e \"import('node:fs').then(fs=>{for(const [src,dst] of [['src/games/impostor/decks.json','dist/games/impostor/decks.json'],['src/games/quien-soy/decks.json','dist/games/quien-soy/decks.json'],['src/games/trivial/decks.json','dist/games/trivial/decks.json'],['src/games/pasapalabra/roscos.json','dist/games/pasapalabra/roscos.json']]){const d=dst.slice(0,dst.lastIndexOf('/'));fs.mkdirSync(d,{recursive:true});fs.copyFileSync(src,dst);}})\"",
     "typecheck": "tsc --noEmit",
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.js"

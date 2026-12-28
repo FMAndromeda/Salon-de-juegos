@@ -62,12 +62,19 @@ describe('roomService', () => {
   it('gestiona el ciclo completo de 3 capas, asimetría de secretos, revancha y transferencia de host', async () => {
     const repo = new InMemoryRoomRepo();
     let tick = 1000;
+    const finishedEvents: Array<{ roomCode: string; playerCount: number }> = [];
     const svc = createRoomService({
       repo,
       now: () => ++tick,
       rng: () => 0.2,
       resolveDiscordTable: async () => null,
       notifyDiscord: async () => false,
+      loadPack: async () => null,
+      onMatchFinished: async (result, meta) => {
+        if (result) {
+          finishedEvents.push({ roomCode: meta.roomCode, playerCount: meta.players.length });
+        }
+      },
     });
 
     const host = user('h1', 'Ana');
@@ -108,6 +115,7 @@ describe('roomService', () => {
     expect(finished.status).toBe('finished');
     expect(finished.isOpenInLobby).toBe(false);
     expect(finished.winnerSummary?.winnerIds).toEqual(['g2']);
+    expect(finishedEvents).toEqual([{ roomCode: room.code, playerCount: 2 }]);
 
     // Revancha en la misma sala
     const rematched = await svc.rematch(host, room.code);
@@ -140,6 +148,8 @@ describe('roomService', () => {
           ? { id, name: 'Mesa 1', inviteUrl: 'https://discord.gg/test123' }
           : null,
       notifyDiscord: async () => false,
+      loadPack: async () => null,
+      onMatchFinished: async () => {},
     });
 
     const host = user('h1', 'Ana');

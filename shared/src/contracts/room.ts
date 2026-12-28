@@ -81,7 +81,14 @@ export const DisplayNameSchema = z
 export const RoomVisibilitySchema = z.enum(['lobby', 'code_only']);
 
 export const CreateRoomInputSchema = z.object({
-  gameType: z.enum(['impostor', 'quien-soy']),
+  gameType: z.enum([
+    'impostor',
+    'quien-soy',
+    'wordle-race',
+    'sudoku-race',
+    'trivial',
+    'pasapalabra',
+  ]),
   visibility: RoomVisibilitySchema.default('lobby'),
   discordTableId: z.string().trim().min(1).max(64).nullable().optional(),
   announceInDiscord: z.boolean().optional().default(false),

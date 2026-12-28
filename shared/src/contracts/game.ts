@@ -83,6 +83,7 @@ export type MatchResult =
         won: boolean;
         score?: number;
         timeMs?: number;
+        attempts?: number;
         accuracy?: number;
       }>;
     }

@@ -11,6 +11,10 @@ type ModuleLoader = () => Promise<{ default: ClientGameModule }>;
 const GAME_LOADERS: Partial<Record<GameType, ModuleLoader>> = {
   impostor: () => import('./impostor'),
   'quien-soy': () => import('./quien-soy'),
+  'wordle-race': () => import('./wordle-race'),
+  'sudoku-race': () => import('./sudoku-race'),
+  trivial: () => import('./trivial'),
+  pasapalabra: () => import('./pasapalabra'),
 };
 
 const lazyCache = new Map<GameType, React.LazyExoticComponent<React.ComponentType<any>>>();

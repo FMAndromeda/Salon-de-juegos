@@ -90,6 +90,110 @@
         "expiresAtMs": { "type": "number", "description": "Epoch ms de caducidad" }
       },
       "required": ["version", "gameType", "roundNumber", "state", "updatedAtMs", "expiresAtMs"]
+    },
+    "ContentPack": {
+      "title": "ContentPack",
+      "description": "Banco de preguntas o rosco personalizado creado/importado en JSON (escritura exclusiva vía backend).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "ID único del banco", "maxLength": 64 },
+        "gameType": { "type": "string", "description": "Juego destino (trivial, pasapalabra, impostor, quien-soy)", "pattern": "^(trivial|pasapalabra|impostor|quien-soy)$" },
+        "title": { "type": "string", "description": "Título del banco", "maxLength": 80 },
+        "description": { "type": "string", "description": "Descripción opcional", "maxLength": 240 },
+        "authorUid": { "type": "string", "description": "UID del autor", "maxLength": 128 },
+        "authorName": { "type": "string", "description": "Nombre visible del autor", "maxLength": 60 },
+        "itemCount": { "type": "number", "description": "Cantidad de entradas" },
+        "items": { "type": "array", "description": "Entradas validadas con Zod" },
+        "createdAtMs": { "type": "number", "description": "Epoch ms de creación" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de última edición" }
+      },
+      "required": ["id", "gameType", "title", "description", "authorUid", "authorName", "itemCount", "items", "createdAtMs", "updatedAtMs"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Registro inmutable de una partida competitiva finalizada con cuentas Google.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "ID único de la partida", "maxLength": 64 },
+        "roomCode": { "type": "string", "description": "Código de sala", "maxLength": 6 },
+        "gameType": { "type": "string", "description": "Identificador del juego", "maxLength": 40 },
+        "scoringCategory": { "type": "string", "description": "Categoría de puntuación (party_board, puzzle_quiz, duel)", "maxLength": 24 },
+        "seasonId": { "type": "string", "description": "Temporada mensual YYYY-MM", "pattern": "^\\d{4}-\\d{2}$" },
+        "durationMs": { "type": "number", "description": "Duración total en ms" },
+        "finishedAtMs": { "type": "number", "description": "Epoch ms de finalización" },
+        "participantUids": { "type": "array", "description": "UIDs Google participantes" },
+        "result": { "type": "object", "description": "Resultado completo y posiciones" }
+      },
+      "required": ["id", "roomCode", "gameType", "scoringCategory", "seasonId", "durationMs", "finishedAtMs", "participantUids", "result"]
+    },
+    "UserGameStats": {
+      "title": "UserGameStats",
+      "description": "Estadísticas acumuladas globales de un usuario Google en un juego.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "UID del usuario Google", "maxLength": 128 },
+        "gameType": { "type": "string", "description": "Identificador del juego", "maxLength": 40 },
+        "played": { "type": "number", "description": "Partidas jugadas" },
+        "wins": { "type": "number", "description": "Victorias" },
+        "podiums": { "type": "number", "description": "Podios (top 3)" },
+        "losses": { "type": "number", "description": "Derrotas" },
+        "draws": { "type": "number", "description": "Empates" },
+        "elo": { "type": "number", "description": "Puntuación Elo (duelos 1v1)" },
+        "bestScore": { "type": ["number", "null"], "description": "Mejor puntuación" },
+        "bestTimeMs": { "type": ["number", "null"], "description": "Mejor tiempo en ms" },
+        "bestAttempts": { "type": ["number", "null"], "description": "Menos intentos en Wordle" },
+        "avgAccuracy": { "type": ["number", "null"], "description": "Precisión media" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" }
+      },
+      "required": ["uid", "gameType", "played", "wins", "podiums", "losses", "draws", "elo", "bestScore", "bestTimeMs", "bestAttempts", "avgAccuracy", "updatedAtMs"]
+    },
+    "SeasonSummary": {
+      "title": "SeasonSummary",
+      "description": "Resumen de temporada mensual (YYYY-MM) o histórica (all-time) de la Copa del Salón.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "ID temporada (YYYY-MM o all-time)", "maxLength": 16 },
+        "label": { "type": "string", "description": "Etiqueta legible en español", "maxLength": 64 },
+        "isAllTime": { "type": "boolean", "description": "True para el histórico" },
+        "totalMatches": { "type": "number", "description": "Total de partidas contabilizadas" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" },
+        "topStandings": { "type": "array", "description": "Top 5 del medallero" }
+      },
+      "required": ["id", "label", "isAllTime", "totalMatches", "updatedAtMs", "topStandings"]
+    },
+    "SeasonGameRanking": {
+      "title": "SeasonGameRanking",
+      "description": "Clasificación por juego dentro de una temporada.",
+      "type": "object",
+      "properties": {
+        "seasonId": { "type": "string", "description": "ID de temporada", "maxLength": 16 },
+        "gameType": { "type": "string", "description": "Identificador del juego", "maxLength": 40 },
+        "scoringCategory": { "type": "string", "description": "Categoría de puntuación", "maxLength": 24 },
+        "minMatchesForRank": { "type": "number", "description": "Mínimo de partidas para dejar de ser provisional" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" },
+        "rawByUser": { "type": "object", "description": "Acumulados por UID" },
+        "rankings": { "type": "array", "description": "Filas ordenadas de la clasificación" }
+      },
+      "required": ["seasonId", "gameType", "scoringCategory", "minMatchesForRank", "updatedAtMs", "rawByUser", "rankings"]
+    },
+    "SeasonStanding": {
+      "title": "SeasonStanding",
+      "description": "Posición de un jugador en la Copa del Salón (5/3/1 puntos por podio de juego).",
+      "type": "object",
+      "properties": {
+        "seasonId": { "type": "string", "description": "ID de temporada", "maxLength": 16 },
+        "uid": { "type": "string", "description": "UID del usuario Google", "maxLength": 128 },
+        "displayName": { "type": "string", "description": "Nombre visible", "maxLength": 60 },
+        "photoURL": { "type": ["string", "null"], "description": "Avatar opcional", "maxLength": 2048 },
+        "medalPoints": { "type": "number", "description": "Puntos totales de medallero" },
+        "goldCount": { "type": "number", "description": "Oros (#1)" },
+        "silverCount": { "type": "number", "description": "Platas (#2)" },
+        "bronzeCount": { "type": "number", "description": "Bronces (#3)" },
+        "gamesRanked": { "type": "number", "description": "Número de juegos con ranking oficial" },
+        "breakdown": { "type": "array", "description": "Desglose por juego" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" }
+      },
+      "required": ["seasonId", "uid", "displayName", "photoURL", "medalPoints", "goldCount", "silverCount", "bronzeCount", "gamesRanked", "breakdown", "updatedAtMs"]
     }
   },
   "firestore": {
@@ -112,6 +216,30 @@
     "/rooms/{roomId}/serverState/{docId}": {
       "schema": "RoomServerState",
       "description": "Estado completo solo-servidor; acceso denegado para todos los clientes."
+    },
+    "/contentPacks/{packId}": {
+      "schema": "ContentPack",
+      "description": "Bancos JSON personalizados; acceso directo denegado en cliente (solo servidor vía /api/packs)."
+    },
+    "/matches/{matchId}": {
+      "schema": "Match",
+      "description": "Histórico inmutable de partidas competitivas; acceso directo denegado en cliente (solo servidor)."
+    },
+    "/userStats/{userId}/games/{gameType}": {
+      "schema": "UserGameStats",
+      "description": "Estadísticas acumuladas por usuario y juego; acceso directo denegado en cliente (solo servidor)."
+    },
+    "/seasons/{seasonId}": {
+      "schema": "SeasonSummary",
+      "description": "Temporadas de la Copa del Salón (YYYY-MM y all-time); acceso directo denegado en cliente (solo servidor vía /api/rankings/seasons*)."
+    },
+    "/seasons/{seasonId}/gameRankings/{gameType}": {
+      "schema": "SeasonGameRanking",
+      "description": "Rankings por juego en una temporada; acceso directo denegado en cliente (solo servidor vía /api/rankings/seasons*)."
+    },
+    "/seasons/{seasonId}/standings/{userId}": {
+      "schema": "SeasonStanding",
+      "description": "Medallero individual de la Copa del Salón; acceso directo denegado en cliente (solo servidor vía /api/rankings/seasons*)."
     }
   }
 }

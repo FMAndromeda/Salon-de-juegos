@@ -20,7 +20,7 @@ async function getAuthHeader(): Promise<Record<string, string>> {
 export async function apiRequest<T>(
   path: string,
   options: {
-    method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     body?: unknown;
     authenticated?: boolean;
   } = {}

@@ -1,0 +1,82 @@
+{
+  "cultura": {
+    "label": "Cultura general",
+    "questions": [
+      { "prompt": "¿Cuál es el idioma con más hablantes nativos en el mundo?", "options": ["Español", "Inglés", "Chino mandarín", "Hindi"], "correctIndex": 2, "explanation": "El chino mandarín supera los 900 millones de hablantes nativos." },
+      { "prompt": "¿Cuántos colores tiene el arcoíris clásico según Newton?", "options": ["6", "7", "8", "5"], "correctIndex": 1, "explanation": "Rojo, naranja, amarillo, verde, azul, añil y violeta." },
+      { "prompt": "¿Qué pintor español creó 'El Guernica'?", "options": ["Salvador Dalí", "Francisco de Goya", "Pablo Picasso", "Joan Miró"], "correctIndex": 2, "explanation": "Picasso pintó El Guernica en 1937." },
+      { "prompt": "¿En qué país nació la pizza moderna tal como la conocemos?", "options": ["Francia", "Italia", "Grecia", "Estados Unidos"], "correctIndex": 1, "explanation": "La pizza Margherita nació en Nápoles." },
+      { "prompt": "¿Cuál es la moneda oficial de Japón?", "options": ["Won", "Yuan", "Yen", "Dólar japonés"], "correctIndex": 2 },
+      { "prompt": "¿Cuántos jugadores hay en el campo por equipo en un partido de fútbol?", "options": ["10", "11", "9", "12"], "correctIndex": 1 },
+      { "prompt": "¿Qué instrumento musical tiene 88 teclas en su versión estándar?", "options": ["Órgano", "Acordeón", "Piano", "Clave"], "correctIndex": 2 },
+      { "prompt": "¿Cuál es la obra literaria más famosa de Miguel de Cervantes?", "options": ["La Celestina", "Don Quijote de la Mancha", "El Lazarillo", "Fuenteovejuna"], "correctIndex": 1 },
+      { "prompt": "¿Cuántos lados tiene un dodecágono?", "options": ["10", "11", "12", "14"], "correctIndex": 2 },
+      { "prompt": "¿En qué ciudad española se encuentra la Alhambra?", "options": ["Sevilla", "Córdoba", "Granada", "Málaga"], "correctIndex": 2 },
+      { "prompt": "¿Qué fruta es la base del guacamole?", "options": ["Calabacín", "Aguacate", "Pepino", "Lima"], "correctIndex": 1 },
+      { "prompt": "¿De qué color es la caja negra de un avión?", "options": ["Negra", "Azul", "Naranja brillante", "Gris"], "correctIndex": 2, "explanation": "Es naranja fluorescente para localizarla fácilmente tras un accidente." },
+      { "prompt": "¿Quién escribió 'Cien años de soledad'?", "options": ["Mario Vargas Llosa", "Julio Cortázar", "Gabriel García Márquez", "Isabel Allende"], "correctIndex": 2 },
+      { "prompt": "¿Cuál es el deporte que se practica en Wimbledon?", "options": ["Golf", "Tenis", "Críquet", "Polo"], "correctIndex": 1 },
+      { "prompt": "¿Cuántas casillas tiene un tablero de ajedrez?", "options": ["48", "56", "64", "72"], "correctIndex": 2 }
+    ]
+  },
+  "entretenimiento": {
+    "label": "Cine, música y series",
+    "questions": [
+      { "prompt": "¿Qué película ganó el Óscar a Mejor Película en 1998 y cuenta la historia del hundimiento de un transatlántico?", "options": ["Gladiator", "Titanic", "Braveheart", "El Paciente Inglés"], "correctIndex": 1 },
+      { "prompt": "¿Cómo se llama la cafetería donde se reúnen los protagonistas de 'Friends'?", "options": ["Luke's Diner", "Central Perk", "MacLaren's", "Monk's"], "correctIndex": 1 },
+      { "prompt": "¿Qué banda británica compuso 'Bohemian Rhapsody'?", "options": ["The Beatles", "Pink Floyd", "Queen", "Led Zeppelin"], "correctIndex": 2 },
+      { "prompt": "¿Quién dirige 'El laberinto del fauno'?", "options": ["Pedro Almodóvar", "Guillermo del Toro", "Alejandro Amenábar", "Alfonso Cuarón"], "correctIndex": 1 },
+      { "prompt": "¿Cuál es el nombre de la escuela de magia de Harry Potter?", "options": ["Beauxbatons", "Durmstrang", "Hogwarts", "Ilvermorny"], "correctIndex": 2 },
+      { "prompt": "¿En qué serie aparece el personaje de Eleven (Once)?", "options": ["Dark", "Stranger Things", "The OA", "Euphoria"], "correctIndex": 1 },
+      { "prompt": "¿Qué ciudad ficticia protege Batman?", "options": ["Metrópolis", "Central City", "Gotham", "Star City"], "correctIndex": 2 },
+      { "prompt": "¿Cuál fue el primer largometraje animado por ordenador de Pixar?", "options": ["Bichos", "Toy Story", "Monstruos S.A.", "Buscando a Nemo"], "correctIndex": 1 },
+      { "prompt": "¿Qué actor interpreta a Jack Sparrow en 'Piratas del Caribe'?", "options": ["Orlando Bloom", "Johnny Depp", "Brad Pitt", "Robert Downey Jr."], "correctIndex": 1 },
+      { "prompt": "¿Qué saga popularizó la frase 'Que la Fuerza te acompañe'?", "options": ["Star Trek", "Star Wars", "Dune", "Matrix"], "correctIndex": 1 },
+      { "prompt": "¿Cómo se llama el profesor que lidera el atraco en 'La Casa de Papel'?", "options": ["Berlín", "El Profesor", "Tokio", "Denver"], "correctIndex": 1 },
+      { "prompt": "¿Qué artista española lanzó el álbum 'Motomami'?", "options": ["Aitana", "Bad Gyal", "Rosalía", "Lola Índigo"], "correctIndex": 2 },
+      { "prompt": "¿De qué color es la pastilla que toma Neo en 'Matrix' para descubrir la verdad?", "options": ["Azul", "Roja", "Verde", "Amarilla"], "correctIndex": 1 },
+      { "prompt": "¿Qué videojuego populariza los bloques y un personaje llamado Steve?", "options": ["Roblox", "Terraria", "Minecraft", "Fortnite"], "correctIndex": 2 },
+      { "prompt": "¿Cómo se llama el reino de Elsa en 'Frozen'?", "options": ["Arendelle", "Corona", "Narnia", "Atlantis"], "correctIndex": 0 }
+    ]
+  },
+  "ciencia": {
+    "label": "Ciencia y tecnología",
+    "questions": [
+      { "prompt": "¿Cuál es el planeta más grande del sistema solar?", "options": ["Saturno", "Neptuno", "Júpiter", "Urano"], "correctIndex": 2 },
+      { "prompt": "¿Qué símbolo químico corresponde al oro?", "options": ["Or", "Ag", "Au", "Gd"], "correctIndex": 2, "explanation": "Del latín aurum." },
+      { "prompt": "¿A qué temperatura hierve el agua a nivel del mar?", "options": ["90 °C", "100 °C", "110 °C", "80 °C"], "correctIndex": 1 },
+      { "prompt": "¿Qué gas absorben principalmente las plantas durante la fotosíntesis?", "options": ["Oxígeno", "Nitrógeno", "Dióxido de carbono", "Hidrógeno"], "correctIndex": 2 },
+      { "prompt": "¿Cuántos huesos tiene aproximadamente el cuerpo humano adulto?", "options": ["156", "206", "256", "306"], "correctIndex": 1 },
+      { "prompt": "¿Qué órgano humano bombea la sangre?", "options": ["Pulmón", "Hígado", "Corazón", "Riñón"], "correctIndex": 2 },
+      { "prompt": "¿Quién formuló la teoría de la relatividad?", "options": ["Isaac Newton", "Albert Einstein", "Nikola Tesla", "Galileo Galilei"], "correctIndex": 1 },
+      { "prompt": "¿Qué animal es el mamífero terrestre más rápido?", "options": ["León", "Guepardo", "Caballo", "Lobo"], "correctIndex": 1 },
+      { "prompt": "¿Cuántos bits hay en un byte?", "options": ["4", "8", "16", "32"], "correctIndex": 1 },
+      { "prompt": "¿Qué tipo de astro es el Sol?", "options": ["Planeta gigante", "Estrella enana amarilla", "Cometa", "Satélite"], "correctIndex": 1 },
+      { "prompt": "¿Cuál es la fórmula química del agua?", "options": ["CO2", "H2O", "O2", "NaCl"], "correctIndex": 1 },
+      { "prompt": "¿Qué científica descubrió el radio y el polonio y ganó dos Premios Nobel?", "options": ["Rosalind Franklin", "Marie Curie", "Ada Lovelace", "Lise Meitner"], "correctIndex": 1 },
+      { "prompt": "¿Qué metal es líquido a temperatura ambiente?", "options": ["Plomo", "Aluminio", "Mercurio", "Cinc"], "correctIndex": 2 },
+      { "prompt": "¿Cuántas patas tiene una araña?", "options": ["6", "8", "10", "12"], "correctIndex": 1 },
+      { "prompt": "¿Qué unidad se utiliza para medir la intensidad de la corriente eléctrica?", "options": ["Voltio", "Vatio", "Amperio", "Ohmio"], "correctIndex": 2 }
+    ]
+  },
+  "geografia_historia": {
+    "label": "Geografía e historia",
+    "questions": [
+      { "prompt": "¿En qué año llegó el ser humano a la Luna por primera vez?", "options": ["1965", "1969", "1972", "1959"], "correctIndex": 1, "explanation": "El Apolo 11 aterrizó en julio de 1969." },
+      { "prompt": "¿Cuál es la capital de Australia?", "options": ["Sídney", "Melbourne", "Canberra", "Perth"], "correctIndex": 2 },
+      { "prompt": "¿Qué río atraviesa la ciudad de El Cairo?", "options": ["Éufrates", "Nilo", "Tíber", "Níger"], "correctIndex": 1 },
+      { "prompt": "¿En qué año cayó el Muro de Berlín?", "options": ["1985", "1989", "1991", "1979"], "correctIndex": 1 },
+      { "prompt": "¿Cuál es el océano más extenso de la Tierra?", "options": ["Atlántico", "Índico", "Pacífico", "Ártico"], "correctIndex": 2 },
+      { "prompt": "¿Qué cordillera separa España de Francia?", "options": ["Los Alpes", "Los Pirineos", "Los Andes", "Los Cárpatos"], "correctIndex": 1 },
+      { "prompt": "¿Qué civilización antigua construyó Machu Picchu?", "options": ["Maya", "Azteca", "Inca", "Olmeca"], "correctIndex": 2 },
+      { "prompt": "¿Cuál es la capital de Canadá?", "options": ["Toronto", "Montreal", "Vancouver", "Ottawa"], "correctIndex": 3 },
+      { "prompt": "¿En qué país se encuentran las pirámides de Giza?", "options": ["Sudán", "Egipto", "Marruecos", "Jordania"], "correctIndex": 1 },
+      { "prompt": "¿Qué navegante lideró el primer viaje que dio la vuelta al mundo junto a Magallanes?", "options": ["Cristóbal Colón", "Juan Sebastián Elcano", "Vasco da Gama", "Américo Vespucio"], "correctIndex": 1 },
+      { "prompt": "¿Cuál es la montaña más alta del mundo sobre el nivel del mar?", "options": ["K2", "Everest", "Aconcagua", "Kilimanjaro"], "correctIndex": 1 },
+      { "prompt": "¿Qué mar separa Europa de África por el estrecho de Gibraltar?", "options": ["Mar Rojo", "Mar Mediterráneo", "Mar Negro", "Mar Adriático"], "correctIndex": 1 },
+      { "prompt": "¿En qué ciudad italiana se encuentra el Coliseo?", "options": ["Milán", "Florencia", "Roma", "Nápoles"], "correctIndex": 2 },
+      { "prompt": "¿Cuál es el país más pequeño del mundo por superficie?", "options": ["Mónaco", "Ciudad del Vaticano", "San Marino", "Malta"], "correctIndex": 1 },
+      { "prompt": "¿Qué año marcó el descubrimiento de América por Cristóbal Colón?", "options": ["1453", "1492", "1519", "1480"], "correctIndex": 1 }
+    ]
+  }
+}

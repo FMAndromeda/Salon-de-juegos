@@ -17,7 +17,8 @@ import type { EngineContext } from '../games/engine.js';
 import type { AuthContext } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getDiscordTableSnapshot, notifyRoomCreatedInDiscord } from './discordService.js';
-import { onMatchFinished } from './statsHook.js';
+import { getPackForEngine } from './packService.js';
+import { onMatchFinished as defaultOnMatchFinished } from './statsHook.js';
 
 const ROOMS_COL = 'rooms';
 const SECRETS_SUBCOL = 'secrets';
@@ -148,6 +149,8 @@ export interface RoomServiceDeps {
   rng?: () => number;
   resolveDiscordTable?: (tableId: string | null | undefined) => Promise<DiscordTableSnapshot | null>;
   notifyDiscord?: typeof notifyRoomCreatedInDiscord;
+  loadPack?: EngineContext['loadPack'];
+  onMatchFinished?: typeof defaultOnMatchFinished;
 }
 
 export function createRoomService(deps: RoomServiceDeps) {
@@ -156,9 +159,11 @@ export function createRoomService(deps: RoomServiceDeps) {
   const rng = deps.rng ?? (() => Math.random());
   const resolveDiscordTable = deps.resolveDiscordTable ?? getDiscordTableSnapshot;
   const notifyDiscord = deps.notifyDiscord ?? notifyRoomCreatedInDiscord;
+  const loadPack = deps.loadPack ?? getPackForEngine;
+  const onMatchFinished = deps.onMatchFinished ?? defaultOnMatchFinished;
 
   function buildCtx(): EngineContext {
-    return { nowMs: now(), rng };
+    return { nowMs: now(), rng, loadPack };
   }
 
   return {
@@ -540,11 +545,14 @@ export function createRoomService(deps: RoomServiceDeps) {
           ? engine.extractMatchResult(nextServerState, players, ctx)
           : null;
 
-        return { updated, matchResult };
+        return { updated, matchResult, players };
       });
 
       if (txResult.matchResult) {
-        await onMatchFinished(txResult.matchResult);
+        await onMatchFinished(txResult.matchResult, {
+          roomCode: code,
+          players: txResult.players,
+        });
       }
       return txResult.updated;
     },
@@ -553,20 +561,26 @@ export function createRoomService(deps: RoomServiceDeps) {
       const code = normalizeRoomCode(rawCode);
       const ctx = buildCtx();
 
-      return repo.runTransaction(async (tx) => {
+      const txResult = await repo.runTransaction(async (tx) => {
         const room = await tx.getRoom(code);
         if (!room) throw new AppError(404, 'ROOM_NOT_FOUND', 'Sala no encontrada.');
         if (!room.memberIds.includes(auth.uid)) {
           throw new AppError(403, 'NOT_MEMBER', 'No perteneces a esta sala.');
         }
         const engine = getGameEngine(room.gameType);
-        if (!engine?.resolveTimeout || room.status !== 'playing') return room;
+        if (!engine?.resolveTimeout || room.status !== 'playing') {
+          return { updated: room, matchResult: null, players: [] as RoomPlayer[] };
+        }
 
         const serverDoc = await tx.getServerState(code);
-        if (!serverDoc) return room;
+        if (!serverDoc) {
+          return { updated: room, matchResult: null, players: [] as RoomPlayer[] };
+        }
 
         const resolved = engine.resolveTimeout(serverDoc.state, ctx);
-        if (!resolved) return room;
+        if (!resolved) {
+          return { updated: room, matchResult: null, players: [] as RoomPlayer[] };
+        }
 
         const winner = engine.checkWinner(resolved, ctx);
         const nextStatus: RoomPublicDoc['status'] = winner?.finished ? 'finished' : 'playing';
@@ -589,19 +603,53 @@ export function createRoomService(deps: RoomServiceDeps) {
           updatedAtMs: ctx.nowMs,
           expiresAtMs,
         });
-        return updated;
+
+        for (const uid of room.memberIds) {
+          const secretData = engine.projectPlayerSecret(resolved, uid);
+          if (secretData) {
+            tx.setSecret(code, uid, {
+              roomId: code,
+              userId: uid,
+              gameType: room.gameType,
+              roundNumber: room.roundNumber,
+              data: secretData,
+              updatedAtMs: ctx.nowMs,
+              expiresAtMs,
+            });
+          }
+        }
+
+        const players = Object.values(room.players);
+        const matchResult = winner?.finished
+          ? engine.extractMatchResult(resolved, players, ctx)
+          : null;
+
+        return { updated, matchResult, players };
       });
+
+      if (txResult.matchResult) {
+        await onMatchFinished(txResult.matchResult, {
+          roomCode: code,
+          players: txResult.players,
+        });
+      }
+      return txResult.updated;
     },
 
     async leaveRoom(auth: AuthContext, rawCode: string): Promise<{ archived: boolean; room: RoomPublicDoc }> {
       const code = normalizeRoomCode(rawCode);
       const ctx = buildCtx();
 
-      return repo.runTransaction(async (tx) => {
+      const txResult = await repo.runTransaction(async (tx) => {
         const room = await tx.getRoom(code);
         if (!room) throw new AppError(404, 'ROOM_NOT_FOUND', 'Sala no encontrada.');
         if (!room.memberIds.includes(auth.uid)) {
-          return { archived: room.status === 'archived', room };
+          return {
+            archived: room.status === 'archived',
+            room,
+            matchResult: null,
+            players: [] as RoomPlayer[],
+          };
         }
 
         const remainingIds = room.memberIds.filter((uid) => uid !== auth.uid);
@@ -622,7 +670,12 @@ export function createRoomService(deps: RoomServiceDeps) {
           };
           tx.setRoom(code, archivedRoom);
           tx.deleteServerState(code);
-          return { archived: true, room: archivedRoom };
+          return {
+            archived: true,
+            room: archivedRoom,
+            matchResult: null,
+            players: [] as RoomPlayer[],
+          };
         }
 
         const nextHostId =
@@ -635,6 +688,8 @@ export function createRoomService(deps: RoomServiceDeps) {
         let nextGameState = room.gameState;
         let nextTurn = room.turn;
         let nextWinner = room.winnerSummary;
+        let matchResult = null;
+        const allPlayers = Object.values(room.players);
 
         if (room.status === 'playing') {
           const engine = getGameEngine(room.gameType);
@@ -668,6 +723,9 @@ export function createRoomService(deps: RoomServiceDeps) {
                 });
               }
             }
+            if (winner?.finished) {
+              matchResult = engine.extractMatchResult(adapted, allPlayers, ctx);
+            }
           }
         }
 
@@ -686,8 +744,16 @@ export function createRoomService(deps: RoomServiceDeps) {
           expiresAtMs,
         };
         tx.setRoom(code, updated);
-        return { archived: false, room: updated };
+        return { archived: false, room: updated, matchResult, players: allPlayers };
       });
+
+      if (txResult.matchResult) {
+        await onMatchFinished(txResult.matchResult, {
+          roomCode: code,
+          players: txResult.players,
+        });
+      }
+      return { archived: txResult.archived, room: txResult.room };
     },
 
     async rematch(auth: AuthContext, rawCode: string): Promise<RoomPublicDoc> {
