@@ -1,5 +1,6 @@
 import { Dices } from 'lucide-react';
 import type { OcaMove, OcaPlayerSecret, OcaPublicState } from '@salon/shared';
+import { PipDieSvg } from '../../components/ui/PipDieSvg';
 import type { GameViewProps } from '../types';
 import { OcaBoardSvg } from './OcaBoardSvg';
 
@@ -13,6 +14,9 @@ export function OcaGameView({
   const activeUid = publicState.playerOrder[publicState.currentTurnIndex] ?? null;
   const isMyTurn = publicState.phase === 'playing' && activeUid === currentUserId;
   const activeName = activeUid ? room.players[activeUid]?.displayName ?? 'Jugador' : '—';
+  const playerNames = Object.fromEntries(
+    Object.values(room.players).map((p) => [p.uid, p.displayName])
+  );
 
   return (
     <div className="space-y-4">
@@ -43,9 +47,7 @@ export function OcaGameView({
 
         <div className="flex items-center gap-2.5">
           {publicState.lastRoll !== null && (
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] font-mono text-2xl font-extrabold">
-              {publicState.lastRoll}
-            </div>
+            <PipDieSvg value={publicState.lastRoll} size={48} />
           )}
           {publicState.phase === 'playing' && (
             <button
@@ -65,7 +67,12 @@ export function OcaGameView({
         positions={publicState.positions}
         colors={publicState.colors}
         activeUid={publicState.phase === 'playing' ? activeUid : null}
+        playerNames={playerNames}
       />
+
+      <p className="text-center text-[11px] leading-relaxed text-[var(--text-muted)]">
+        Oca: salta y repite · Puente 6↔12 · Posada −1 turno · Dados 26↔53 · Pozo −2 · Laberinto →30 · Cárcel −3 · Calavera →1
+      </p>
 
       {/* Leyenda de jugadores */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

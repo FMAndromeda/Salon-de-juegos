@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Dices } from 'lucide-react';
 import {
   PARCHIS_COLORS,
@@ -6,6 +7,7 @@ import {
   type ParchisPlayerSecret,
   type ParchisPublicState,
 } from '@salon/shared';
+import { PipDieSvg } from '../../components/ui/PipDieSvg';
 import type { GameViewProps } from '../types';
 import { ParchisBoardSvg } from './ParchisBoardSvg';
 
@@ -16,10 +18,14 @@ export function ParchisGameView({
   isSubmitting,
   onMove,
 }: GameViewProps<ParchisPublicState, ParchisPlayerSecret, ParchisMove>) {
+  const [highlightedToken, setHighlightedToken] = useState<number | null>(null);
   const activeUid = publicState.playerOrder[publicState.currentTurnIndex] ?? null;
   const isMyTurn = publicState.phase !== 'finished' && activeUid === currentUserId;
   const activeColor = activeUid ? publicState.colors[activeUid] : undefined;
   const activeName = activeUid ? room.players[activeUid]?.displayName ?? 'Jugador' : '—';
+  const playerNames = Object.fromEntries(
+    Object.values(room.players).map((p) => [p.uid, p.displayName])
+  );
 
   const canRoll = isMyTurn && publicState.phase === 'roll';
   const canChoose = isMyTurn && publicState.phase === 'choose_move';
@@ -59,9 +65,7 @@ export function ParchisGameView({
 
         <div className="flex items-center gap-2.5">
           {publicState.lastRoll !== null && (
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] font-mono text-2xl font-extrabold">
-              {publicState.lastRoll}
-            </div>
+            <PipDieSvg value={publicState.lastRoll} size={48} />
           )}
           {publicState.phase === 'roll' && (
             <button
@@ -85,7 +89,14 @@ export function ParchisGameView({
               key={m.tokenIndex}
               type="button"
               disabled={isSubmitting}
-              onClick={() => void onMove({ type: 'move_token', tokenIndex: m.tokenIndex })}
+              onMouseEnter={() => setHighlightedToken(m.tokenIndex)}
+              onMouseLeave={() => setHighlightedToken(null)}
+              onFocus={() => setHighlightedToken(m.tokenIndex)}
+              onBlur={() => setHighlightedToken(null)}
+              onClick={() => {
+                setHighlightedToken(null);
+                void onMove({ type: 'move_token', tokenIndex: m.tokenIndex });
+              }}
               className="btn-secondary min-h-[44px] flex-1 min-w-[120px] text-xs font-semibold"
             >
               Ficha #{m.tokenIndex + 1}{' '}
@@ -108,7 +119,12 @@ export function ParchisGameView({
         tokens={publicState.tokens}
         legalMoves={publicState.legalMoves}
         canAct={canChoose && !isSubmitting}
-        onTokenClick={(tokenIndex) => void onMove({ type: 'move_token', tokenIndex })}
+        playerNames={playerNames}
+        highlightedToken={highlightedToken}
+        onTokenClick={(tokenIndex) => {
+          setHighlightedToken(null);
+          void onMove({ type: 'move_token', tokenIndex });
+        }}
       />
 
       <div className="grid grid-cols-2 gap-2">

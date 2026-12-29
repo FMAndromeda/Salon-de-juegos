@@ -3,15 +3,17 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
+  Clock,
   Crown,
   ExternalLink,
   Hash,
   Headphones,
   Play,
-  Plus,
+  Shuffle,
   Sparkles,
   Trophy,
   Users,
+  X,
 } from 'lucide-react';
 import {
   GAME_CATALOG,
@@ -20,7 +22,7 @@ import {
   normalizeRoomCode,
   type GameManifest,
   type GameType,
-  type RoomPublicDoc,
+  type PlayMode,
 } from '@salon/shared';
 import { useAuth } from '../../contexts/AuthContext';
 import { useDiscordTables } from '../../hooks/useDiscordTables';
@@ -30,7 +32,6 @@ import { getStandaloneUrl, isEmbeddedPreview } from '../../lib/firebase';
 import { AdminTablesModal } from '../admin/AdminTablesModal';
 import { AccessCodeGate } from '../auth/AccessCodeGate';
 import { AppShell } from '../layout/AppShell';
-import { CreateRoomModal } from './CreateRoomModal';
 import { DiscordVoiceBar } from './DiscordVoiceBar';
 
 type CatalogFilter = 'all' | 'party' | 'puzzle' | 'board' | 'coop';
@@ -62,8 +63,8 @@ export function LobbyPage() {
   const [joinError, setJoinError] = useState<string | null>(null);
   const [guestName, setGuestName] = useState('');
   const [guestOpen, setGuestOpen] = useState(false);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createGameType, setCreateGameType] = useState<GameType>('impostor');
+  const [creatingKey, setCreatingKey] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('all');
   const [adminOpen, setAdminOpen] = useState(false);
   const [webhookConfigured, setWebhookConfigured] = useState(false);
@@ -111,14 +112,39 @@ export function LobbyPage() {
     }
   }
 
-  function handleRoomCreated(room: RoomPublicDoc) {
-    setCreateOpen(false);
-    navigate(`/room/${room.code}`);
+  async function createRoomQuick(
+    gameType: GameType,
+    playMode: PlayMode = 'live',
+    key: string = `${gameType}:${playMode}`
+  ) {
+    if (creatingKey) return;
+    setCreatingKey(key);
+    setCreateError(null);
+    try {
+      const { room } = await apiRequest<{ room: { code: string } }>('/rooms', {
+        method: 'POST',
+        body: {
+          gameType,
+          visibility: 'lobby',
+          playMode,
+          discordTableId: null,
+          announceInDiscord: webhookConfigured,
+        },
+      });
+      navigate(`/room/${room.code}`);
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : 'No se pudo crear la sala.');
+    } finally {
+      setCreatingKey(null);
+    }
   }
 
-  function openCreateFor(gameType: GameType) {
-    setCreateGameType(gameType);
-    setCreateOpen(true);
+  function handleRandomGame() {
+    const enabledFiltered = filteredCatalog.filter((g) => g.enabled);
+    const pool = enabledFiltered.length > 0 ? enabledFiltered : GAME_CATALOG.filter((g) => g.enabled);
+    if (pool.length === 0) return;
+    const pick = pool[Math.floor(Math.random() * pool.length)]!;
+    void createRoomQuick(pick.id, 'live', 'random');
   }
 
   if (authLoading) {
@@ -306,14 +332,29 @@ export function LobbyPage() {
           {!session.isGuest && (
             <button
               type="button"
-              onClick={() => openCreateFor('impostor')}
+              disabled={creatingKey !== null}
+              onClick={handleRandomGame}
               className="btn-primary px-5 flex items-center justify-center gap-2 shrink-0"
             >
-              <Plus className="h-5 w-5" />
-              Crear sala
+              <Shuffle className="h-4 w-4" />
+              {creatingKey === 'random' ? 'Abriendo...' : 'Juego aleatorio'}
             </button>
           )}
         </div>
+
+        {createError && (
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--danger)]/40 bg-[var(--danger)]/10 px-4 py-2.5 text-sm text-[var(--danger)]">
+            <span>{createError}</span>
+            <button
+              type="button"
+              aria-label="Cerrar aviso"
+              onClick={() => setCreateError(null)}
+              className="rounded-lg p-1 hover:bg-[var(--danger)]/15"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
 
         {session.canAccessSalonQueries && (
           <div className="grid grid-cols-2 gap-2.5 sm:hidden">
@@ -501,7 +542,7 @@ export function LobbyPage() {
           <section className="space-y-2.5">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Catálogo rápido ({filteredCatalog.length})
+                Elige juego y abre sala ({filteredCatalog.length})
               </h2>
               <div className="flex gap-1.5 overflow-x-auto pb-1">
                 {CATALOG_FILTERS.map((f) => (
@@ -521,49 +562,70 @@ export function LobbyPage() {
               </div>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {filteredCatalog.map((game) => (
-                <article key={game.id} className="card-salon flex flex-col justify-between gap-3 p-4">
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="font-display text-xl font-semibold">{game.name}</h3>
-                      <span className="text-xs text-[var(--text-muted)]">{game.durationLabel}</span>
-                    </div>
-                    <p className="text-xs text-[var(--text-muted)]">{game.tagline}</p>
-                    <div className="flex flex-wrap gap-1.5 pt-0.5">
-                      {game.supportsAsync && (
-                        <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
-                          Directo / Asíncrono
+              {filteredCatalog.map((game) => {
+                const liveKey = `${game.id}:live`;
+                const asyncKey = `${game.id}:async`;
+                return (
+                  <article key={game.id} className="card-salon flex flex-col justify-between gap-3 p-4">
+                    <div className="space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-display text-xl font-semibold">{game.name}</h3>
+                        <span className="text-xs text-[var(--text-muted)]">
+                          {game.minPlayers}–{game.maxPlayers} · {game.durationLabel}
                         </span>
-                      )}
-                      {game.scoringCategory === 'cooperative' && (
-                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                          Cooperativo
-                        </span>
-                      )}
+                      </div>
+                      <p className="text-xs text-[var(--text-muted)]">{game.tagline}</p>
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {game.supportsAsync && (
+                          <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                            Directo / Asíncrono
+                          </span>
+                        )}
+                        {game.scoringCategory === 'cooperative' && (
+                          <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                            Cooperativo
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openCreateFor(game.id)}
-                    className="btn-secondary w-full text-sm"
-                  >
-                    Abrir sala de {game.name}
-                  </button>
-                </article>
-              ))}
+                    {game.supportsAsync ? (
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={creatingKey !== null}
+                          onClick={() => void createRoomQuick(game.id, 'live', liveKey)}
+                          className="btn-secondary flex-1 text-sm"
+                        >
+                          {creatingKey === liveKey ? 'Abriendo...' : 'Abrir sala'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={creatingKey !== null}
+                          onClick={() => void createRoomQuick(game.id, 'async', asyncKey)}
+                          className="btn-secondary px-3.5 text-xs flex items-center gap-1.5 shrink-0"
+                          title="Crear partida asíncrona (14 días)"
+                        >
+                          <Clock className="h-3.5 w-3.5" />
+                          {creatingKey === asyncKey ? 'Abriendo...' : 'Asíncrono'}
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={creatingKey !== null}
+                        onClick={() => void createRoomQuick(game.id, 'live', liveKey)}
+                        className="btn-secondary w-full text-sm"
+                      >
+                        {creatingKey === liveKey ? 'Abriendo...' : 'Abrir sala'}
+                      </button>
+                    )}
+                  </article>
+                );
+              })}
             </div>
           </section>
         )}
       </div>
-
-      <CreateRoomModal
-        open={createOpen}
-        initialGameType={createGameType}
-        tables={tables}
-        webhookConfigured={webhookConfigured}
-        onClose={() => setCreateOpen(false)}
-        onCreated={handleRoomCreated}
-      />
 
       <AdminTablesModal
         open={adminOpen}

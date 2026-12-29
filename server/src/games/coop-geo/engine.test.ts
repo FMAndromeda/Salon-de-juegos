@@ -26,6 +26,22 @@ describe('coopGeoEngine', () => {
     }
   });
 
+  it('verifica que todos los países de countries.ts tienen bandera SVG válida en flagSvgs.json', () => {
+    const flagsPath = path.resolve(
+      path.dirname(fileURLToPath(import.meta.url)),
+      '../../../../client/src/games/coop-geo/flagSvgs.json'
+    );
+    const flags = JSON.parse(fs.readFileSync(flagsPath, 'utf8')) as Record<string, string>;
+    expect(Object.keys(flags)).toHaveLength(COOP_GEO_COUNTRIES.length);
+    for (const c of COOP_GEO_COUNTRIES) {
+      const svg = flags[c.iso2];
+      expect(svg, `Falta bandera SVG para ${c.iso2}`).toBeTruthy();
+      expect(svg!.startsWith('<svg'), `Bandera inválida para ${c.iso2}`).toBe(true);
+      expect(svg!.endsWith('</svg>'), `Bandera truncada para ${c.iso2}`).toBe(true);
+      expect(svg!.includes('flag-icons-'), `ID residual flag-icons- en ${c.iso2}`).toBe(false);
+    }
+  });
+
   it('resuelve modo shared (acierto, fallo restando vida y perfectClear 100%)', () => {
     const cfg = coopGeoEngine.parseConfig({ region: 'europe', mode: 'capitals', itemCount: 12, lives: 3 });
     let state = coopGeoEngine.initState(PLAYERS, cfg, { nowMs: 1000, rng: () => 0.1 });

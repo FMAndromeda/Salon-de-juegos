@@ -35,6 +35,7 @@ export * from './games/parchis/types.js';
 export * from './games/parchis/manifest.js';
 export * from './games/domino/types.js';
 export * from './games/domino/manifest.js';
+export * from './games/domino/layout.js';
 export * from './games/coop/colors.js';
 export * from './games/coop-geo/countries.js';
 export * from './games/coop-geo/types.js';

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Crown, Play, Users } from 'lucide-react';
+import { Crown, Eye, Lock, Play, Users } from 'lucide-react';
 import { getGameManifest, type PlayMode, type RoomPublicDoc } from '@salon/shared';
 import { loadClientGameModule } from '../../games/registry';
 import type { GameConfigFormProps } from '../../games/types';
@@ -127,6 +127,40 @@ export function WaitingRoom({
             onTeamChange={onTeamChange}
           />
         )}
+
+        <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
+          <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Visibilidad
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={!isHost || isSubmitting}
+              onClick={() => onConfigChange({ visibility: 'lobby' })}
+              className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${
+                room.visibility === 'lobby'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--text-muted)]'
+              } ${!isHost || isSubmitting ? 'opacity-70' : ''}`}
+            >
+              <Eye className="h-4 w-4" />
+              En el salón
+            </button>
+            <button
+              type="button"
+              disabled={!isHost || isSubmitting}
+              onClick={() => onConfigChange({ visibility: 'code_only' })}
+              className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border text-xs sm:text-sm font-semibold transition ${
+                room.visibility === 'code_only'
+                  ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                  : 'border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--text-muted)]'
+              } ${!isHost || isSubmitting ? 'opacity-70' : ''}`}
+            >
+              <Lock className="h-4 w-4" />
+              Solo con código
+            </button>
+          </div>
+        </div>
 
         {manifest?.supportsAsync && (
           <div className="space-y-1.5 border-t border-[var(--border)] pt-3">

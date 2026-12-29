@@ -109,6 +109,14 @@ export function DominoGameView({
         board={publicState.board}
         openLeft={publicState.openLeft}
         openRight={publicState.openRight}
+        canPlayLeft={Boolean(selectedTile && isMyTurn && fitsLeft(selectedTile))}
+        canPlayRight={Boolean(selectedTile && isMyTurn && fitsRight(selectedTile))}
+        onSelectEnd={(side) => {
+          if (!selectedTile || isSubmitting) return;
+          const id = selectedTile.id;
+          setSelectedTileId(null);
+          void onMove({ type: 'play_tile', tileId: id, side });
+        }}
       />
 
       {/* Selector de lado si encaja en ambos extremos */}

@@ -3,6 +3,7 @@ import { Clock, Heart, Flame } from 'lucide-react';
 import type { CoopGeoMove, CoopGeoPlayerSecret, CoopGeoPublicState } from '@salon/shared';
 import type { GameViewProps } from '../types';
 import { WorldMapSvg } from './WorldMapSvg';
+import { CountryFlag } from './CountryFlag';
 
 function formatLeft(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -81,7 +82,7 @@ export function CoopGeoGameView({
         </div>
 
         {publicState.phase === 'playing' && (
-          <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-3 text-center">
+          <div className="rounded-xl border border-[var(--accent)]/40 bg-[var(--accent-soft)] p-3.5 text-center space-y-2">
             {target ? (
               <>
                 <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--accent)]">
@@ -90,8 +91,20 @@ export function CoopGeoGameView({
                     : 'Localizad en el mapa'}{' '}
                   ({publicState.solvedCount}/{publicState.totalCount})
                 </div>
-                {target.flag && <div className="text-4xl my-1">{target.flag}</div>}
-                <div className="font-display text-2xl font-bold">{target.label}</div>
+                {target.flag && (
+                  <div className="py-1">
+                    <CountryFlag flagEmoji={target.flag} size="lg" alt="Bandera a localizar" />
+                  </div>
+                )}
+                <div
+                  className={
+                    publicState.mode === 'flags'
+                      ? 'font-display text-base sm:text-lg font-bold'
+                      : 'font-display text-2xl font-bold'
+                  }
+                >
+                  {target.label}
+                </div>
                 {target.hint && (
                   <div className="text-xs text-[var(--text-muted)]">{target.hint}</div>
                 )}
@@ -106,16 +119,23 @@ export function CoopGeoGameView({
 
         {publicState.lastFeedback && (
           <div
-            className={`rounded-lg px-3 py-1.5 text-center text-xs font-medium ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-center text-xs font-medium ${
               publicState.lastFeedback.correct
                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                 : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
             }`}
           >
-            {room.players[publicState.lastFeedback.uid]?.displayName ?? 'Alguien'}:{' '}
-            {publicState.lastFeedback.correct
-              ? `¡Acertó ${publicState.lastFeedback.clickedName}!`
-              : `Pulsó ${publicState.lastFeedback.clickedName} (−1 vida)`}
+            <span>{room.players[publicState.lastFeedback.uid]?.displayName ?? 'Alguien'}:</span>
+            <CountryFlag
+              iso2={publicState.lastFeedback.clickedIso2}
+              size="xs"
+              alt={`Bandera de ${publicState.lastFeedback.clickedName}`}
+            />
+            <span>
+              {publicState.lastFeedback.correct
+                ? `¡Acertó ${publicState.lastFeedback.clickedName}!`
+                : `Pulsó ${publicState.lastFeedback.clickedName} (−1 vida)`}
+            </span>
           </div>
         )}
       </div>
