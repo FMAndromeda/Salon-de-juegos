@@ -25,26 +25,26 @@ type EditorMode = 'form' | 'json';
 
 const TRIVIAL_EXAMPLE: { title: string; description: string; items: TrivialQuestion[] } = {
   title: 'Cine de los 90',
-  description: 'Ejemplo para importar o editar',
+  description: 'Ejemplo compatible con Tablero con quesitos y Quiz rápido',
   items: [
     {
       prompt: '¿Qué película ganó el Óscar a Mejor Película en 1994?',
       options: ['Pulp Fiction', 'Forrest Gump', 'Cadena perpetua', 'Cuatro bodas y un funeral'],
       correctIndex: 1,
-      category: 'Cine',
+      category: 'Entretenimiento',
       explanation: 'Forrest Gump se llevó 6 estatuillas en la gala de 1995.',
     },
     {
-      prompt: '¿Cómo se llama el planeta de origen de Superman?',
-      options: ['Vulcano', 'Tatooine', 'Krypton', 'Asgard'],
+      prompt: '¿Cuál es la capital de Australia?',
+      options: ['Sídney', 'Melbourne', 'Canberra', 'Perth'],
       correctIndex: 2,
-      category: 'Cómics',
+      category: 'Geografía',
     },
     {
       prompt: '¿Quién dirigió Parque Jurásico (1993)?',
       options: ['Steven Spielberg', 'James Cameron', 'George Lucas', 'Ridley Scott'],
       correctIndex: 0,
-      category: 'Cine',
+      category: 'Entretenimiento',
     },
   ],
 };

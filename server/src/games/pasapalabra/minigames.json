@@ -1,0 +1,462 @@
+{
+  "una_de_cuatro": [
+    {
+      "theme": "Capitales de Europa",
+      "options": ["Madrid", "Lisboa", "París", "Roma"],
+      "clues": [
+        { "prompt": "Capital conocida como la Ciudad de la Luz.", "correctIndex": 2 },
+        { "prompt": "Capital europea situada junto al estuario del Tajo.", "correctIndex": 1 },
+        { "prompt": "Ciudad que alberga el Coliseo y la Fontana di Trevi.", "correctIndex": 3 },
+        { "prompt": "Capital donde se encuentran el Museo del Prado y el Retiro.", "correctIndex": 0 },
+        { "prompt": "Tiene la Torre Eiffel y la catedral de Notre Dame.", "correctIndex": 2 },
+        { "prompt": "Famosa por sus tranvías amarillos y el barrio de Alfama.", "correctIndex": 1 },
+        { "prompt": "En su interior se encuentra el Estado de la Ciudad del Vaticano.", "correctIndex": 3 },
+        { "prompt": "Su plaza principal alberga el monumento del Oso y el Madroño.", "correctIndex": 0 },
+        { "prompt": "Ciudad anfitriona de los Juegos Olímpicos de 2024.", "correctIndex": 2 },
+        { "prompt": "Sus barrios tradicionales acogen el canto del fado.", "correctIndex": 1 },
+        { "prompt": "Conocida históricamente como la Ciudad Eterna.", "correctIndex": 3 },
+        { "prompt": "La Puerta de Alcalá es uno de sus símbolos más célebres.", "correctIndex": 0 },
+        { "prompt": "Sus aguas las cruza el río Sena.", "correctIndex": 2 },
+        { "prompt": "La atraviesa el río Tíber.", "correctIndex": 3 }
+      ]
+    },
+    {
+      "theme": "Instrumentos musicales",
+      "options": ["Guitarra", "Piano", "Violín", "Batería"],
+      "clues": [
+        { "prompt": "Instrumento de teclado estándar de 88 teclas.", "correctIndex": 1 },
+        { "prompt": "Instrumento de percusión con platillos, caja y bombo.", "correctIndex": 3 },
+        { "prompt": "Se toca con un arco y tiene cuatro cuerdas.", "correctIndex": 2 },
+        { "prompt": "De seis cuerdas, imprescindible en el flamenco y el rock.", "correctIndex": 0 },
+        { "prompt": "Suele tener tres pedales en su versión de cola o pared.", "correctIndex": 1 },
+        { "prompt": "Marca el ritmo de una banda con baquetas.", "correctIndex": 3 },
+        { "prompt": "Antonio Stradivari fabricó los ejemplares más famosos.", "correctIndex": 2 },
+        { "prompt": "Se toca pulsando las cuerdas sobre un mástil con trastes.", "correctIndex": 0 },
+        { "prompt": "Combina cuerdas percutidas por macillos con un arpa interior.", "correctIndex": 1 },
+        { "prompt": "Es el instrumento más agudo de su familia de cuerda frotada.", "correctIndex": 2 },
+        { "prompt": "Incluye elementos como el charles y los toms.", "correctIndex": 3 },
+        { "prompt": "Paco de Lucía fue uno de sus mayores maestros.", "correctIndex": 0 },
+        { "prompt": "Chopin y Beethoven compusieron célebres sonatas para él.", "correctIndex": 1 },
+        { "prompt": "La eléctrica utiliza pastillas y amplificador.", "correctIndex": 0 }
+      ]
+    },
+    {
+      "theme": "Planetas y astros",
+      "options": ["Marte", "Júpiter", "Saturno", "Luna"],
+      "clues": [
+        { "prompt": "El planeta más grande de todo el sistema solar.", "correctIndex": 1 },
+        { "prompt": "Único satélite natural de la Tierra.", "correctIndex": 3 },
+        { "prompt": "Conocido por su espectacular sistema de anillos visibles.", "correctIndex": 2 },
+        { "prompt": "Llamado el planeta rojo por el óxido de hierro de su superficie.", "correctIndex": 0 },
+        { "prompt": "Allí alunizó el Apolo 11 en julio de 1969.", "correctIndex": 3 },
+        { "prompt": "Presenta la Gran Mancha Roja, una tormenta gigantesca.", "correctIndex": 1 },
+        { "prompt": "Cuenta con el volcán más alto del sistema solar: el Monte Olimpo.", "correctIndex": 0 },
+        { "prompt": "Su satélite Titán posee una atmósfera densa.", "correctIndex": 2 },
+        { "prompt": "Regula las mareas de los océanos terrestres.", "correctIndex": 3 },
+        { "prompt": "Sus dos pequeños satélites son Fobos y Deimos.", "correctIndex": 0 },
+        { "prompt": "Tiene las cuatro lunas galileanas: Ío, Europa, Ganímedes y Calisto.", "correctIndex": 1 },
+        { "prompt": "Es tan poco denso que teóricamente flotaría en el agua.", "correctIndex": 2 },
+        { "prompt": "Su ciclo de fases dura cerca de 29 días y medio.", "correctIndex": 3 },
+        { "prompt": "Los rovers Curiosity y Perseverance lo exploran.", "correctIndex": 0 }
+      ]
+    },
+    {
+      "theme": "Gastronomía del mundo",
+      "options": ["Paella", "Sushi", "Pizza", "Tacos"],
+      "clues": [
+        { "prompt": "Bocado mexicano doblado en tortilla de maíz o trigo.", "correctIndex": 3 },
+        { "prompt": "Plato tradicional valenciano de arroz cocinado a fuego vivo.", "correctIndex": 0 },
+        { "prompt": "Especialidad italiana de masa horneada con tomate y queso.", "correctIndex": 2 },
+        { "prompt": "Comida japonesa con arroz avinagrado, alga nori y pescado.", "correctIndex": 1 },
+        { "prompt": "La variante Margarita lleva albahaca, mozzarella y tomate.", "correctIndex": 2 },
+        { "prompt": "Suele acompañarse con salsa de soja, wasabi y jengibre.", "correctIndex": 1 },
+        { "prompt": "Los al pastor se preparan con carne marinada y piña.", "correctIndex": 3 },
+        { "prompt": "El azafrán le aporta su característico color amarillo.", "correctIndex": 0 },
+        { "prompt": "Nació en la ciudad de Nápoles.", "correctIndex": 2 },
+        { "prompt": "Los maki y nigiri son dos de sus formatos más populares.", "correctIndex": 1 },
+        { "prompt": "A menudo se sirven con guacamole y lima.", "correctIndex": 3 },
+        { "prompt": "El socarrat es la capa tostada del fondo tan apreciada.", "correctIndex": 0 },
+        { "prompt": "Se hornea a menudo en horno de leña con forma redonda.", "correctIndex": 2 },
+        { "prompt": "El pescado crudo suele ser salmón o atún.", "correctIndex": 1 }
+      ]
+    },
+    {
+      "theme": "Deportes clásicos",
+      "options": ["Fútbol", "Baloncesto", "Tenis", "Natación"],
+      "clues": [
+        { "prompt": "Se disputa en pistas de hierba, tierra batida o superficie dura.", "correctIndex": 2 },
+        { "prompt": "Permite anotar triples desde detrás de la línea de arco.", "correctIndex": 1 },
+        { "prompt": "Estilo mariposa, braza, espalda y crol pertenecen a este deporte.", "correctIndex": 3 },
+        { "prompt": "Once jugadores por bando intentan marcar goles en una portería.", "correctIndex": 0 },
+        { "prompt": "Michael Jordan es una de sus leyendas universales.", "correctIndex": 1 },
+        { "prompt": "Cuenta con cuatro torneos Grand Slam al año.", "correctIndex": 2 },
+        { "prompt": "Un partido reglamentario dura 90 minutos más el descuento.", "correctIndex": 0 },
+        { "prompt": "Se compite en piscina olímpica de 50 metros.", "correctIndex": 3 },
+        { "prompt": "Usa términos como ventaja, deuce y tie-break.", "correctIndex": 2 },
+        { "prompt": "Exige botar el balón para desplazarse por la pista.", "correctIndex": 1 },
+        { "prompt": "Solo el portero puede tocar el balón con las manos en su área.", "correctIndex": 0 },
+        { "prompt": "En los relevos se lanzan cuatro deportistas seguidos al agua.", "correctIndex": 3 },
+        { "prompt": "Los lanzamientos de penalti se tiran desde once metros.", "correctIndex": 0 },
+        { "prompt": "Se juega con un aro colocado a 3,05 metros de altura.", "correctIndex": 1 }
+      ]
+    },
+    {
+      "theme": "Animales y hábitat",
+      "options": ["Pingüino", "Camello", "Delfín", "Águila"],
+      "clues": [
+        { "prompt": "Ave marina no voladora que vive principalmente en el hemisferio sur.", "correctIndex": 0 },
+        { "prompt": "Mamífero del desierto con jorobas que almacenan grasa.", "correctIndex": 1 },
+        { "prompt": "Ave rapaz de gran vista que nidifica en zonas altas.", "correctIndex": 3 },
+        { "prompt": "Cetáceo inteligente que usa ecolocalización para orientarse.", "correctIndex": 2 },
+        { "prompt": "Soporta largas travesías áridas con muy poca agua.", "correctIndex": 1 },
+        { "prompt": "Usa sus alas como aletas para bucear en aguas frías.", "correctIndex": 0 },
+        { "prompt": "Respira por un espiráculo situado en la parte superior de la cabeza.", "correctIndex": 2 },
+        { "prompt": "Símbolo de agudeza visual y poder en numerosos escudos.", "correctIndex": 3 },
+        { "prompt": "La especie emperador incuba su huevo sobre los pies.", "correctIndex": 0 },
+        { "prompt": "Es muy conocido por vivir en manadas y saltar entre las olas.", "correctIndex": 2 },
+        { "prompt": "A diferencia del dromedario, el bactriano tiene dos jorobas.", "correctIndex": 1 },
+        { "prompt": "Vuela aprovechando las corrientes térmicas ascendentes.", "correctIndex": 3 },
+        { "prompt": "Sus pestañas largas lo protegen de las tormentas de arena.", "correctIndex": 1 },
+        { "prompt": "Tiene un plumaje blanco en el vientre y negro en el lomo.", "correctIndex": 0 }
+      ]
+    }
+  ],
+  "la_pista": [
+    {
+      "theme": "Canción",
+      "year": "1975",
+      "clues": [
+        "Supera los cinco minutos y no tiene un estribillo tradicional.",
+        "Mezcla balada, ópera y rock en una sola pieza.",
+        "Empieza preguntando si esto es la vida real o solo fantasía.",
+        "Fue interpretada por la banda británica Queen.",
+        "Su título significa 'Rapsodia Bohemia' en inglés."
+      ],
+      "answer": "Bohemian Rhapsody",
+      "aliases": ["rapsodia bohemia"]
+    },
+    {
+      "theme": "Película",
+      "year": "1994",
+      "clues": [
+        "Su protagonista pasa años sentado en un banco esperando el autobús.",
+        "Aparece en momentos clave de la historia de Estados Unidos.",
+        "Tiene un gran talento para correr y para el ping-pong.",
+        "Asegura que la vida es como una caja de bombones.",
+        "Protagonizada por Tom Hanks; su apellido es Gump."
+      ],
+      "answer": "Forrest Gump",
+      "aliases": ["forrest"]
+    },
+    {
+      "theme": "Monumentos",
+      "year": "1889",
+      "clues": [
+        "Originalmente fue criticada por muchos artistas de su ciudad.",
+        "Está hecha principalmente de hierro pudelado.",
+        "Fue la estructura más alta del mundo durante cuatro décadas.",
+        "Se inauguró para la Exposición Universal de París.",
+        "Lleva el apellido de su célebre ingeniero: Gustave."
+      ],
+      "answer": "Torre Eiffel",
+      "aliases": ["la torre eiffel", "eiffel"]
+    },
+    {
+      "theme": "Inventos",
+      "year": "1440",
+      "clues": [
+        "Transformó para siempre la forma de conservar el saber.",
+        "Utilizaba tipos móviles de metal reutilizables.",
+        "Antes de ella, los libros se copiaban uno a uno a mano.",
+        "Su inventor en Europa fue Johannes Gutenberg.",
+        "Permitió fabricar libros en serie."
+      ],
+      "answer": "Imprenta",
+      "aliases": ["la imprenta"]
+    },
+    {
+      "theme": "Novela",
+      "year": "1605",
+      "clues": [
+        "Consta de dos partes publicadas con diez años de diferencia.",
+        "Nació como una parodia de los libros de caballerías.",
+        "Su protagonista confunde molinos con gigantes.",
+        "Lo acompaña su fiel escudero Sancho Panza.",
+        "La obra cumbre de Miguel de Cervantes."
+      ],
+      "answer": "Don Quijote",
+      "aliases": ["don quijote de la mancha", "el quijote", "quijote"]
+    },
+    {
+      "theme": "Película",
+      "year": "1997",
+      "clues": [
+        "Ganó once premios Óscar en una sola gala.",
+        "La historia transcurre casi entera en medio del Atlántico.",
+        "Dos jóvenes de distintas clases sociales se enamoran a bordo.",
+        "El barco choca contra un iceberg en 1912.",
+        "Leonardo DiCaprio y Kate Winslet interpretan a Jack y Rose."
+      ],
+      "answer": "Titanic",
+      "aliases": ["el titanic"]
+    },
+    {
+      "theme": "Serie de TV",
+      "year": "1994",
+      "clues": [
+        "Duró diez temporadas con sus mismos seis protagonistas.",
+        "Dos de ellos son hermanos: Ross y Monica.",
+        "Suelen charlar en un sofá naranja de Nueva York.",
+        "La cafetería se llama Central Perk.",
+        "Su título en inglés significa 'Amigos'."
+      ],
+      "answer": "Friends",
+      "aliases": ["amigos"]
+    },
+    {
+      "theme": "Ciudad",
+      "year": "Histórica",
+      "clues": [
+        "Se la conoce por sus más de ciento cincuenta canales.",
+        "Está formada por más de cien pequeñas islas unidas por puentes.",
+        "Sus carnavales destacan por las máscaras elegantes.",
+        "La plaza de San Marcos es uno de sus lugares más emblemáticos.",
+        "Ciudad italiana famosa por sus góndolas."
+      ],
+      "answer": "Venecia",
+      "aliases": ["venice"]
+    },
+    {
+      "theme": "Pintura",
+      "year": "1937",
+      "clues": [
+        "Es un lienzo enorme en tonos grises, blancos y negros.",
+        "Se exhibe en el Museo Reina Sofía de Madrid.",
+        "Denuncia el horror de un bombardeo durante la Guerra Civil.",
+        "Aparecen un caballo, un toro y una bombilla sobre una escena caótica.",
+        "Obra maestra de Pablo Picasso."
+      ],
+      "answer": "Guernica",
+      "aliases": ["el guernica"]
+    },
+    {
+      "theme": "Videojuego",
+      "year": "1985",
+      "clues": [
+        "Se lanzó originalmente para la consola Nintendo Entertainment System.",
+        "Sus niveles combinan setas, tuberías verdes y ladrillos.",
+        "El héroe debe rescatar a la princesa Peach.",
+        "El protagonista lleva bigote y gorra roja.",
+        "Es un fontanero llamado..."
+      ],
+      "answer": "Super Mario",
+      "aliases": ["mario", "mario bros", "super mario bros"]
+    },
+    {
+      "theme": "Película animada",
+      "year": "1994",
+      "clues": [
+        "Tiene música de Hans Zimmer y canciones de Elton John.",
+        "Está inspirada en parte en la tragedia de Hamlet.",
+        "Un tío envidioso arrebata el trono al protagonista.",
+        "Incluye a una pareja simpática formada por un suricato y un facóquero.",
+        "Simba es el príncipe de la sabana."
+      ],
+      "answer": "El Rey León",
+      "aliases": ["rey leon", "el rey leon"]
+    },
+    {
+      "theme": "Deporte",
+      "year": "Histórico",
+      "clues": [
+        "No requiere balón, pero sí mucha estrategia sobre un tablero.",
+        "Cada participante comienza con dieciséis piezas.",
+        "Un empate se llama tablas.",
+        "El objetivo es acorralar al rey contrario.",
+        "Termina con jaque mate."
+      ],
+      "answer": "Ajedrez",
+      "aliases": ["el ajedrez"]
+    },
+    {
+      "theme": "Monumento",
+      "year": "1882",
+      "clues": [
+        "Su construcción lleva más de un siglo y sigue avanzando.",
+        "Destaca por sus torres altísimas inspiradas en la naturaleza.",
+        "Sus vidrieras tiñen el interior con luz de colores.",
+        "Es el símbolo arquitectónico más famoso de Barcelona.",
+        "Fue diseñada por Antoni Gaudí."
+      ],
+      "answer": "Sagrada Familia",
+      "aliases": ["la sagrada familia"]
+    },
+    {
+      "theme": "Astronomía",
+      "year": "Siempre",
+      "clues": [
+        "Es una estrella situada muy cerca de nosotros.",
+        "Tarda unos ocho minutos su luz en llegar a la Tierra.",
+        "Concentra casi toda la masa de nuestro sistema.",
+        "Sale por el este y se pone por el oeste.",
+        "Nos da luz y calor cada día."
+      ],
+      "answer": "El Sol",
+      "aliases": ["sol"]
+    },
+    {
+      "theme": "Serie española",
+      "year": "2017",
+      "clues": [
+        "Los integrantes del grupo llevan nombres de ciudades.",
+        "Visten un característico mono rojo.",
+        "Utilizan caretas inspiradas en Salvador Dalí.",
+        "El líder de la banda se hace llamar El Profesor.",
+        "Comienzan asaltando la Fábrica Nacional de Moneda y Timbre."
+      ],
+      "answer": "La Casa de Papel",
+      "aliases": ["casa de papel"]
+    },
+    {
+      "theme": "Personaje",
+      "year": "1887",
+      "clues": [
+        "Vive en el número 221B de Baker Street en Londres.",
+        "Es famoso por usar lupa, pipa y razonamiento deductivo.",
+        "Su mejor amigo y cronista es el doctor Watson.",
+        "Su archienemigo es el profesor Moriarty.",
+        "El detective creado por Arthur Conan Doyle."
+      ],
+      "answer": "Sherlock Holmes",
+      "aliases": ["sherlock", "holmes"]
+    },
+    {
+      "theme": "Fruta",
+      "year": "Natural",
+      "clues": [
+        "Es técnicamente una baya de origen centroamericano.",
+        "Su interior es verde y cremoso.",
+        "Tiene un único hueso grande y redondo en el centro.",
+        "Es muy común hoy en día sobre tostadas en el desayuno.",
+        "Es el ingrediente principal del guacamole."
+      ],
+      "answer": "Aguacate",
+      "aliases": ["palta"]
+    },
+    {
+      "theme": "Ciencia",
+      "year": "1928",
+      "clues": [
+        "Se descubrió por casualidad al contaminarse una placa con moho.",
+        "Fue un avance decisivo contra las infecciones bacterianas.",
+        "Salvó millones de vidas durante la Segunda Guerra Mundial.",
+        "Su descubridor fue el médico escocés Alexander Fleming.",
+        "Es el primer gran antibiótico de la historia."
+      ],
+      "answer": "Penicilina",
+      "aliases": ["la penicilina"]
+    }
+  ],
+  "donde_estan": [
+    { "id": "cocina", "title": "En la cocina", "words": ["Sartén", "Cuchara", "Horno", "Nevera", "Tostadora", "Batidora", "Colador", "Cazo", "Delantal"] },
+    { "id": "playa", "title": "Día de playa", "words": ["Sombrilla", "Toalla", "Arena", "Concha", "Gafas", "Crema", "Olas", "Flotador", "Chanclas"] },
+    { "id": "cine", "title": "En el cine", "words": ["Palomitas", "Butaca", "Pantalla", "Entrada", "Trailer", "Guion", "Actor", "Foco", "Cortina"] },
+    { "id": "deporte", "title": "Polideportivo", "words": ["Balón", "Raqueta", "Portería", "Silbato", "Trofeo", "Red", "Medalla", "Casco", "Dorsal"] },
+    { "id": "bosque", "title": "Excursión al bosque", "words": ["Pino", "Seta", "Arroyo", "Mochila", "Brújula", "Ciervo", "Musgo", "Hoja", "Cabaña"] },
+    { "id": "escuela", "title": "El aula", "words": ["Pizarra", "Tiza", "Regla", "Cuaderno", "Estuche", "Mochila", "Goma", "Lápiz", "Mapa"] },
+    { "id": "viaje", "title": "Aeropuerto y viaje", "words": ["Maleta", "Pasaporte", "Billete", "Vuelo", "Aduana", "Puerta", "Hotel", "Cámara", "Turista"] },
+    { "id": "espacio", "title": "Viaje espacial", "words": ["Cohete", "Órbita", "Cráter", "Satélite", "Nebulosa", "Cometa", "Planeta", "Casco", "Estrella"] }
+  ],
+  "palabras_cruzadas": [
+    {
+      "id": "capitales",
+      "theme": "País y capital",
+      "pairs": [
+        { "left": "España", "right": "Madrid" },
+        { "left": "Francia", "right": "París" },
+        { "left": "Italia", "right": "Roma" },
+        { "left": "Alemania", "right": "Berlín" },
+        { "left": "Portugal", "right": "Lisboa" },
+        { "left": "Japón", "right": "Tokio" },
+        { "left": "Egipto", "right": "El Cairo" },
+        { "left": "Argentina", "right": "Buenos Aires" },
+        { "left": "Grecia", "right": "Atenas" }
+      ]
+    },
+    {
+      "id": "autores",
+      "theme": "Obra y autor",
+      "pairs": [
+        { "left": "Don Quijote", "right": "Cervantes" },
+        { "left": "Cien años de soledad", "right": "García Márquez" },
+        { "left": "Romeo y Julieta", "right": "Shakespeare" },
+        { "left": "La Odisea", "right": "Homero" },
+        { "left": "1984", "right": "George Orwell" },
+        { "left": "Bodas de sangre", "right": "García Lorca" },
+        { "left": "Orgullo y prejuicio", "right": "Jane Austen" },
+        { "left": "El principito", "right": "Saint-Exupéry" },
+        { "left": "Frankenstein", "right": "Mary Shelley" }
+      ]
+    },
+    {
+      "id": "elementos",
+      "theme": "Elemento y símbolo",
+      "pairs": [
+        { "left": "Oro", "right": "Au" },
+        { "left": "Plata", "right": "Ag" },
+        { "left": "Hierro", "right": "Fe" },
+        { "left": "Oxígeno", "right": "O" },
+        { "left": "Carbono", "right": "C" },
+        { "left": "Sodio", "right": "Na" },
+        { "left": "Potasio", "right": "K" },
+        { "left": "Mercurio", "right": "Hg" },
+        { "left": "Cobre", "right": "Cu" }
+      ]
+    },
+    {
+      "id": "animales",
+      "theme": "Animal y sonido",
+      "pairs": [
+        { "left": "Perro", "right": "Ladrido" },
+        { "left": "Gato", "right": "Maullido" },
+        { "left": "León", "right": "Rugido" },
+        { "left": "Caballo", "right": "Relincho" },
+        { "left": "Vaca", "right": "Mugido" },
+        { "left": "Oveja", "right": "Balido" },
+        { "left": "Rana", "right": "Croar" },
+        { "left": "Lobo", "right": "Aullido" },
+        { "left": "Gallo", "right": "Canto" }
+      ]
+    },
+    {
+      "id": "deportes",
+      "theme": "Deporte y accesorio",
+      "pairs": [
+        { "left": "Tenis", "right": "Raqueta" },
+        { "left": "Bádminton", "right": "Volante" },
+        { "left": "Golf", "right": "Palo y tee" },
+        { "left": "Boxeo", "right": "Guantes" },
+        { "left": "Esgrima", "right": "Florete" },
+        { "left": "Hockey", "right": "Stick" },
+        { "left": "Béisbol", "right": "Bate" },
+        { "left": "Ajedrez", "right": "Tablero" },
+        { "left": "Tiro con arco", "right": "Flecha" }
+      ]
+    },
+    {
+      "id": "platos",
+      "theme": "Plato y país",
+      "pairs": [
+        { "left": "Paella", "right": "España" },
+        { "left": "Pizza", "right": "Italia" },
+        { "left": "Sushi", "right": "Japón" },
+        { "left": "Tacos", "right": "México" },
+        { "left": "Croissant", "right": "Francia" },
+        { "left": "Moussaka", "right": "Grecia" },
+        { "left": "Ceviche", "right": "Perú" },
+        { "left": "Bratwurst", "right": "Alemania" },
+        { "left": "Feijoada", "right": "Brasil" }
+      ]
+    }
+  ]
+}

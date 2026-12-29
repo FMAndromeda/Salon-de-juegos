@@ -111,6 +111,21 @@ export function RoomPage() {
     }
   }
 
+  async function handleTeamChange(teamId: string | null, targetUid?: string) {
+    setIsSubmitting(true);
+    setActionError(null);
+    try {
+      await apiRequest(`/rooms/${code}/team`, {
+        method: 'PATCH',
+        body: targetUid ? { targetUid, teamId } : { teamId },
+      });
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'No se pudo cambiar de equipo.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   async function handleStart() {
     setIsSubmitting(true);
     setActionError(null);
@@ -301,6 +316,7 @@ export function RoomPage() {
           tables={tables}
           isSubmitting={isSubmitting}
           onConfigChange={handleConfigChange}
+          onTeamChange={handleTeamChange}
           onStart={handleStart}
         />
       )}

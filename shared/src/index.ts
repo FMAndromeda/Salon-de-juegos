@@ -20,6 +20,7 @@ export * from './games/wordle-race/manifest.js';
 export * from './games/sudoku-race/generator.js';
 export * from './games/sudoku-race/types.js';
 export * from './games/sudoku-race/manifest.js';
+export * from './games/trivial/board.js';
 export * from './games/trivial/types.js';
 export * from './games/trivial/manifest.js';
 export * from './games/pasapalabra/types.js';

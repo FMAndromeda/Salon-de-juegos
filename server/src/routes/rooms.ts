@@ -2,6 +2,7 @@ import { Router } from 'express';
 import {
   CreateRoomInputSchema,
   JoinRoomInputSchema,
+  SetPlayerTeamInputSchema,
   SubmitMoveInputSchema,
   UpdateRoomConfigInputSchema,
   isValidRoomCode,
@@ -71,6 +72,17 @@ roomsRouter.patch('/rooms/:code/config', requireAuth, moveLimiter, async (req, r
     const code = parseCodeParam(req.params.code);
     const input = UpdateRoomConfigInputSchema.parse(req.body ?? {});
     const room = await roomService.updateConfig(req.auth!, code, input);
+    res.json({ room });
+  } catch (err) {
+    next(err);
+  }
+});
+
+roomsRouter.patch('/rooms/:code/team', requireAuth, moveLimiter, async (req, res, next) => {
+  try {
+    const code = parseCodeParam(req.params.code);
+    const input = SetPlayerTeamInputSchema.parse(req.body ?? {});
+    const room = await roomService.setPlayerTeam(req.auth!, code, input);
     res.json({ room });
   } catch (err) {
     next(err);

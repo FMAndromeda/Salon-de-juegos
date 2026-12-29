@@ -4,6 +4,11 @@ export interface GameConfigFormProps<TConfig> {
   config: TConfig;
   disabled: boolean;
   onChange: (next: TConfig) => void;
+  room?: RoomPublicDoc;
+  currentUserId?: string;
+  isHost?: boolean;
+  isSubmitting?: boolean;
+  onTeamChange?: (teamId: string | null, targetUid?: string) => Promise<void>;
 }
 
 export interface GameViewProps<TPublicState, TPlayerSecret, TMove> {

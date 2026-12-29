@@ -8,6 +8,7 @@ import {
   type RoomPreview,
   type RoomPublicDoc,
   type RoomSecretDoc,
+  type SetPlayerTeamInput,
   type UpdateRoomConfigInput,
 } from '@salon/shared';
 import { db } from '../config/firebase.js';
@@ -391,6 +392,53 @@ export function createRoomService(deps: RoomServiceDeps) {
             discordTableSnapshot === undefined
               ? room.discordTableSnapshot
               : discordTableSnapshot,
+          updatedAtMs: nowMs,
+          expiresAtMs: computeExpiresAt(room.playMode, room.status, nowMs),
+        };
+        tx.setRoom(code, updated);
+        return updated;
+      });
+    },
+
+    async setPlayerTeam(
+      auth: AuthContext,
+      rawCode: string,
+      input: SetPlayerTeamInput
+    ): Promise<RoomPublicDoc> {
+      const code = normalizeRoomCode(rawCode);
+      const nowMs = now();
+
+      return repo.runTransaction(async (tx) => {
+        const room = await tx.getRoom(code);
+        if (!room) throw new AppError(404, 'ROOM_NOT_FOUND', 'Sala no encontrada.');
+        if (!room.memberIds.includes(auth.uid)) {
+          throw new AppError(403, 'NOT_MEMBER', 'No perteneces a esta sala.');
+        }
+        if (room.status !== 'waiting') {
+          throw new AppError(409, 'INVALID_STATUS', 'No puedes cambiar de equipo con la partida iniciada.');
+        }
+        const targetUid = input.targetUid ?? auth.uid;
+        if (targetUid !== auth.uid && room.hostId !== auth.uid) {
+          throw new AppError(403, 'HOST_ONLY', 'Solo el anfitrión puede mover a otros jugadores.');
+        }
+        const player = room.players[targetUid];
+        if (!player) {
+          throw new AppError(404, 'PLAYER_NOT_FOUND', 'Ese jugador no está en la sala.');
+        }
+        const engine = getGameEngine(room.gameType);
+        if (!engine || !engine.manifest.supportsTeams) {
+          throw new AppError(400, 'TEAMS_NOT_SUPPORTED', 'Este juego no admite equipos.');
+        }
+
+        const updated: RoomPublicDoc = {
+          ...room,
+          players: {
+            ...room.players,
+            [targetUid]: {
+              ...player,
+              teamId: input.teamId,
+            },
+          },
           updatedAtMs: nowMs,
           expiresAtMs: computeExpiresAt(room.playMode, room.status, nowMs),
         };

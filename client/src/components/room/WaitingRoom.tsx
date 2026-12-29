@@ -15,6 +15,7 @@ interface WaitingRoomProps {
     discordTableId?: string | null;
     visibility?: 'lobby' | 'code_only';
   }) => Promise<void>;
+  onTeamChange?: (teamId: string | null, targetUid?: string) => Promise<void>;
   onStart: () => Promise<void>;
 }
 
@@ -24,6 +25,7 @@ export function WaitingRoom({
   tables,
   isSubmitting,
   onConfigChange,
+  onTeamChange,
   onStart,
 }: WaitingRoomProps) {
   const isHost = room.hostId === currentUserId;
@@ -117,6 +119,11 @@ export function WaitingRoom({
             config={room.config}
             disabled={!isHost || isSubmitting}
             onChange={(nextConfig) => onConfigChange({ config: nextConfig })}
+            room={room}
+            currentUserId={currentUserId}
+            isHost={isHost}
+            isSubmitting={isSubmitting}
+            onTeamChange={onTeamChange}
           />
         )}
 

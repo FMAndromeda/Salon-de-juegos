@@ -16,9 +16,9 @@ Salón privado multijugador online diseñado *mobile-first* (PWA con altura din�
 - **Motor 2 (carrera con semilla compartida):**
   - **Wordle en carrera (`wordle-race`):** diccionario español de 5 letras (sin tildes, conservando `Ñ`), teclado táctil + físico, mini-cuadrículas rivales solo con colores (sin letras) y reto diario opcional (`Europe/Madrid`).
   - **Sudoku en carrera (`sudoku-race`):** generador determinista Mulberry32 con poda MRV y verificación de solución única (`easy` / `medium` / `hard`), notas de lápiz locales, detección de conflictos, checkpoints automáticos cada 5 casillas y barras de progreso en vivo.
-- **Motor 3 (bancos JSON + editor):**
-  - **Trivial (`trivial`):** 60 preguntas integradas en 4 categorías + soporte para bancos personalizados, barra de cuenta atrás autoritativa (`/tick`), puntos por velocidad/racha y pantalla de revelación.
-  - **Pasapalabra (`pasapalabra`):** 3 roscos españoles de 25 letras + soporte para roscos propios, modo **Automático** (rosco individual simultáneo sin spoilers en el estado público) y modo **Presentador** (el anfitrión ve respuestas y controla *Acierto* / *Fallo* / *Pasapalabra*).
+- **Motor 3 (bancos JSON, equipos y modo presentador/automático):**
+  - **Trivial (`trivial`):** modo **Tablero con quesitos** (rueda de 73 casillas, 2–4 equipos de 1–3 jugadores con control rotatorio, casillas *Vuelve a tirar*, 6 quesitos y pregunta final en el centro) + modo **Quiz rápido**, 180 preguntas integradas en 6 categorías y soporte para bancos personalizados.
+  - **Pasapalabra (`pasapalabra`):** formato TV con **2 equipos (Azul y Naranja, 1–3 personas)**, selección de **0 a 4 pruebas previas** (*Una de Cuatro*, *La Pista*, *¿Dónde Están?* y *Palabras Cruzadas*) con control rotatorio para sumar segundos, **2 roscos independientes** para los capitanes (6 roscos integrados + bancos propios) y pausa configurable con botón *Pausar/Reanudar* entre turnos (modos **Automático** y **Presentador**).
 - **Editor e importador de bancos JSON (`/packs`):** CRUD completo sobre `contentPacks` con editor visual, importación pegando JSON o subiendo `.json`, exportación y botón de ejemplo.
 - **Ranking híbrido «Copa del Salón» (`/rankings`):** temporadas mensuales (`YYYY-MM`, zona `Europe/Madrid`) + histórico `all-time`, medallero 5/3/1 por podio de juego y tablas por juego con métricas justas por género (etiqueta *Provisional* si `< 3` partidas en *party games*).
 

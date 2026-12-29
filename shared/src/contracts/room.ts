@@ -117,3 +117,10 @@ export const SubmitMoveInputSchema = z.object({
 });
 
 export type SubmitMoveInput = z.infer<typeof SubmitMoveInputSchema>;
+
+export const SetPlayerTeamInputSchema = z.object({
+  targetUid: z.string().trim().min(1).max(128).optional(),
+  teamId: z.string().trim().min(1).max(32).nullable(),
+});
+
+export type SetPlayerTeamInput = z.infer<typeof SetPlayerTeamInputSchema>;
