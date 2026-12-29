@@ -284,7 +284,9 @@ export function createRoomService(deps: RoomServiceDeps) {
         hostName: host?.displayName ?? 'Anfitrión',
         playerCount,
         maxPlayers: room.maxPlayers,
-        discordTableSnapshot: room.discordTableSnapshot,
+        discordTableSnapshot: room.discordTableSnapshot
+          ? { id: room.discordTableSnapshot.id, name: room.discordTableSnapshot.name }
+          : null,
         isJoinable: room.status === 'waiting' && playerCount < room.maxPlayers,
       };
     },

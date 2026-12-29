@@ -21,6 +21,8 @@ export const quienSoyManifest: GameManifest<QuienSoyConfig> = {
   defaultConfig: {
     assignmentMode: 'deck',
     category: 'random',
+    packSource: 'builtin',
+    customPackId: null,
     finishMode: 'full_podium',
     allowTextGuess: true,
   },

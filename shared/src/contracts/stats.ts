@@ -108,8 +108,10 @@ export interface GroupRecordDoc {
   updatedAtMs: number;
 }
 
+export type SeasonGameRankingPublic = Omit<SeasonGameRankingDoc, 'rawByUser'>;
+
 export interface SeasonDetailResponse {
   season: SeasonSummaryDoc;
   standings: SeasonStandingDoc[];
-  gameRankings: SeasonGameRankingDoc[];
+  gameRankings: SeasonGameRankingPublic[];
 }

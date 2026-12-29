@@ -215,7 +215,11 @@ export const quienSoyEngine: GameEngine<
     return QuienSoyMoveSchema.parse(rawMove);
   },
 
-  initState(players: RoomPlayer[], config: QuienSoyConfig, ctx: EngineContext): QuienSoyServerState {
+  async initState(
+    players: RoomPlayer[],
+    config: QuienSoyConfig,
+    ctx: EngineContext
+  ): Promise<QuienSoyServerState> {
     const orderedPlayers = [...players].sort((a, b) => a.order - b.order);
     const playerOrder = orderedPlayers.map((p) => p.uid);
     const turnOrder = shuffle(playerOrder, ctx.rng);
@@ -226,9 +230,32 @@ export const quienSoyEngine: GameEngine<
       allowTextGuess: isManual ? false : config.allowTextGuess,
     };
 
-    const identities = isManual
-      ? {}
-      : drawDeckIdentities(playerOrder, normalizedConfig.category, ctx.rng);
+    let identities: Record<string, StoredIdentity> | null = null;
+
+    if (!isManual && normalizedConfig.packSource === 'custom' && normalizedConfig.customPackId && ctx.loadPack) {
+      const pack = await ctx.loadPack(normalizedConfig.customPackId);
+      if (pack && pack.gameType === 'quien-soy' && pack.items.length >= 1) {
+        const shuffledPool = shuffle(pack.items, ctx.rng);
+        const mapped: Record<string, StoredIdentity> = {};
+        for (let i = 0; i < playerOrder.length; i++) {
+          const uid = playerOrder[i]!;
+          const picked = shuffledPool[i % shuffledPool.length] ?? pack.items[0]!;
+          mapped[uid] = {
+            label: picked.prompt,
+            categoryLabel: picked.category?.trim() || pack.title,
+            aliases: picked.aliases ?? [],
+            assignedByUid: null,
+          };
+        }
+        identities = mapped;
+      }
+    }
+
+    if (!identities) {
+      identities = isManual
+        ? {}
+        : drawDeckIdentities(playerOrder, normalizedConfig.category, ctx.rng);
+    }
 
     return {
       phase: isManual ? 'assigning' : 'playing',

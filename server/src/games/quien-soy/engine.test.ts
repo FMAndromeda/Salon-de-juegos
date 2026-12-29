@@ -16,9 +16,9 @@ function makePlayers(count: number): RoomPlayer[] {
 }
 
 describe('quienSoyEngine', () => {
-  it('garantiza asimetría invertida estricta: nadie ve su propia identidad en secrets ni en publicState', () => {
+  it('garantiza asimetría invertida estricta: nadie ve su propia identidad en secrets ni en publicState', async () => {
     const players = makePlayers(4);
-    const state = quienSoyEngine.initState(
+    const state = await quienSoyEngine.initState(
       players,
       quienSoyEngine.parseConfig({ assignmentMode: 'deck', category: 'cifras' }),
       { nowMs: 1000, rng: () => 0.25 }
@@ -39,10 +39,10 @@ describe('quienSoyEngine', () => {
     }
   });
 
-  it('en modo manual_postit nadie se asigna a sí mismo y pasa a playing al enviar todos', () => {
+  it('en modo manual_postit nadie se asigna a sí mismo y pasa a playing al enviar todos', async () => {
     const players = makePlayers(3);
     const ctx = { nowMs: 1000, rng: () => 0.5 };
-    let state = quienSoyEngine.initState(
+    let state = await quienSoyEngine.initState(
       players,
       quienSoyEngine.parseConfig({ assignmentMode: 'manual_postit', finishMode: 'full_podium' }),
       ctx
@@ -73,10 +73,10 @@ describe('quienSoyEngine', () => {
     ).toBe(false);
   });
 
-  it('soporta intento escrito con tolerancia a tildes y termina con full_podium al quedar 1', () => {
+  it('soporta intento escrito con tolerancia a tildes y termina con full_podium al quedar 1', async () => {
     const players = makePlayers(3);
     const ctx = { nowMs: 1000, rng: () => 0.1 };
-    let state = quienSoyEngine.initState(
+    let state = await quienSoyEngine.initState(
       players,
       quienSoyEngine.parseConfig({ assignmentMode: 'deck', category: 'personajes', finishMode: 'full_podium' }),
       ctx
@@ -104,10 +104,10 @@ describe('quienSoyEngine', () => {
     expect(win?.placements?.map((x) => x.uid)).toEqual(['u1', 'u2', 'u3']);
   });
 
-  it('soporta confirmación por voz del grupo y fin en modo first_winner', () => {
+  it('soporta confirmación por voz del grupo y fin en modo first_winner', async () => {
     const players = makePlayers(3);
     const ctx = { nowMs: 1000, rng: () => 0.2 };
-    let state = quienSoyEngine.initState(
+    let state = await quienSoyEngine.initState(
       players,
       quienSoyEngine.parseConfig({ assignmentMode: 'deck', finishMode: 'first_winner' }),
       ctx
@@ -120,5 +120,50 @@ describe('quienSoyEngine', () => {
     state = quienSoyEngine.applyMove(state, 'u1', { type: 'confirm_guess', correct: true }, ctx);
     expect(state.phase).toBe('finished');
     expect(quienSoyEngine.checkWinner(state, ctx)?.winnerIds).toEqual(['u2']);
+  });
+
+  it('usa un banco personalizado de tarjetas y cae al mazo integrado si falta', async () => {
+    const players = makePlayers(3);
+    const config = quienSoyEngine.parseConfig({
+      assignmentMode: 'deck',
+      packSource: 'custom',
+      customPackId: 'pack-abcdef123456',
+    });
+
+    const customState = await quienSoyEngine.initState(players, config, {
+      nowMs: 1000,
+      rng: () => 0.3,
+      loadPack: async () => ({
+        id: 'pack-abcdef123456',
+        gameType: 'quien-soy',
+        title: 'Grupo de amigos',
+        description: '',
+        authorUid: 'u1',
+        authorName: 'Ana',
+        visibility: 'public',
+        itemCount: 3,
+        updatedAtMs: 1000,
+        items: [
+          { id: 'w-1', prompt: 'Ibai Llanos', answer: 'Ibai Llanos', aliases: ['Ibai'], category: 'Streaming' },
+          { id: 'w-2', prompt: 'Rosalía', answer: 'Rosalía', category: 'Música' },
+          { id: 'w-3', prompt: 'Fernando Alonso', answer: 'Fernando Alonso', aliases: ['Alonso'] },
+        ],
+      }),
+    });
+
+    const assignedLabels = players.map((p) => customState.identities[p.uid]!.label).sort();
+    expect(assignedLabels).toEqual(['Fernando Alonso', 'Ibai Llanos', 'Rosalía']);
+    const alonsoEntry = Object.values(customState.identities).find((e) => e.label === 'Fernando Alonso');
+    expect(alonsoEntry?.categoryLabel).toBe('Grupo de amigos');
+
+    const fallbackState = await quienSoyEngine.initState(players, config, {
+      nowMs: 1000,
+      rng: () => 0.2,
+      loadPack: async () => null,
+    });
+    expect(fallbackState.identities.u1?.label.length).toBeGreaterThan(0);
+    expect(
+      ['Fernando Alonso', 'Ibai Llanos', 'Rosalía'].includes(fallbackState.identities.u1!.label)
+    ).toBe(false);
   });
 });

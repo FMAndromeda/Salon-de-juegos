@@ -11,17 +11,39 @@ import {
 import { Link } from 'react-router-dom';
 import {
   ContentPackInputSchema,
+  PACK_GAME_TYPES,
   type ContentPackDoc,
   type ContentPackSummary,
+  type PackGameType,
   type PasapalabraEntry,
   type TrivialQuestion,
+  type WordListItem,
 } from '@salon/shared';
 import { useAuth } from '../../contexts/AuthContext';
 import { apiRequest } from '../../lib/api';
 import { AppShell } from '../layout/AppShell';
 
-type EditorTab = 'trivial' | 'pasapalabra';
 type EditorMode = 'form' | 'json';
+
+interface EditableWordItem {
+  word: string;
+  category: string;
+  aliasesText: string;
+}
+
+const PACK_TAB_LABELS: Record<PackGameType, string> = {
+  trivial: 'Trivial',
+  pasapalabra: 'Pasapalabra',
+  impostor: 'El Impostor',
+  'quien-soy': 'Quién soy',
+};
+
+const PACK_ITEM_UNIT_LABELS: Record<PackGameType, string> = {
+  trivial: 'preg.',
+  pasapalabra: 'letras',
+  impostor: 'pal.',
+  'quien-soy': 'tarj.',
+};
 
 const TRIVIAL_EXAMPLE: { title: string; description: string; items: TrivialQuestion[] } = {
   title: 'Cine de los 90',
@@ -66,6 +88,32 @@ const PASAPALABRA_EXAMPLE: { title: string; description: string; items: Pasapala
   ],
 };
 
+const IMPOSTOR_EXAMPLE: { title: string; description: string; items: WordListItem[] } = {
+  title: 'Planes del grupo',
+  description: 'Palabras cotidianas y sitios que conocéis todos',
+  items: [
+    { word: 'Barbacoa', category: 'Planes', aliases: ['Churrasco'] },
+    { word: 'Festival de música', category: 'Planes', aliases: ['Festival'] },
+    { word: 'Casa rural', category: 'Escapadas' },
+    { word: 'Karaoke', category: 'Ocio' },
+    { word: 'Escape room', category: 'Ocio', aliases: ['Sala de escape'] },
+    { word: 'Chiringuito', category: 'Verano' },
+  ],
+};
+
+const QUIEN_SOY_EXAMPLE: { title: string; description: string; items: WordListItem[] } = {
+  title: 'Personajes y cultura pop',
+  description: 'Tarjetas divertidas para jugar por voz',
+  items: [
+    { word: 'Ibai Llanos', category: 'Internet', aliases: ['Ibai'] },
+    { word: 'Rosalía', category: 'Música' },
+    { word: 'Fernando Alonso', category: 'Deporte', aliases: ['Alonso'] },
+    { word: 'Don Quijote', category: 'Literatura', aliases: ['Quijote'] },
+    { word: 'Darth Vader', category: 'Cine' },
+    { word: 'Pikachu', category: 'Videojuegos' },
+  ],
+};
+
 function emptyTrivialQuestion(): TrivialQuestion {
   return {
     prompt: '',
@@ -86,9 +134,39 @@ function emptyPasapalabraEntry(letter = ''): PasapalabraEntry {
   };
 }
 
+function emptyWordItem(): EditableWordItem {
+  return { word: '', category: '', aliasesText: '' };
+}
+
+function defaultWordItems(): EditableWordItem[] {
+  return Array.from({ length: 6 }, () => emptyWordItem());
+}
+
+function toEditableWordItems(items: WordListItem[]): EditableWordItem[] {
+  return items.map((w) => ({
+    word: w.word,
+    category: w.category ?? '',
+    aliasesText: (w.aliases ?? []).join(', '),
+  }));
+}
+
+function toPayloadWordItems(items: EditableWordItem[]): WordListItem[] {
+  return items.map((w) => {
+    const aliases = w.aliasesText
+      .split(',')
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0);
+    return {
+      word: w.word,
+      category: w.category.trim() || undefined,
+      aliases: aliases.length > 0 ? aliases : undefined,
+    };
+  });
+}
+
 export function PacksPage() {
   const { session, loading: authLoading } = useAuth();
-  const [gameTab, setGameTab] = useState<EditorTab>('trivial');
+  const [gameTab, setGameTab] = useState<PackGameType>('trivial');
   const [packs, setPacks] = useState<ContentPackSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -108,10 +186,11 @@ export function PacksPage() {
     emptyPasapalabraEntry('B'),
     emptyPasapalabraEntry('C'),
   ]);
+  const [wordItems, setWordItems] = useState<EditableWordItem[]>(defaultWordItems);
   const [jsonText, setJsonText] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const loadPacks = useCallback(async (tab: EditorTab) => {
+  const loadPacks = useCallback(async (tab: PackGameType) => {
     setLoading(true);
     try {
       const res = await apiRequest<{ packs: ContentPackSummary[] }>(`/packs?gameType=${tab}`);
@@ -141,10 +220,11 @@ export function PacksPage() {
       emptyPasapalabraEntry('B'),
       emptyPasapalabraEntry('C'),
     ]);
+    setWordItems(defaultWordItems());
     setJsonText('');
   }
 
-  function handleTabChange(next: EditorTab) {
+  function handleTabChange(next: PackGameType) {
     setGameTab(next);
     setFeedback(null);
     resetEditor();
@@ -165,6 +245,10 @@ export function PacksPage() {
         const items = pack.items as PasapalabraEntry[];
         setRoscoItems(items);
         setJsonText(JSON.stringify({ gameType: 'pasapalabra', title: pack.title, description: pack.description, items }, null, 2));
+      } else {
+        const items = pack.items as WordListItem[];
+        setWordItems(toEditableWordItems(items));
+        setJsonText(JSON.stringify({ gameType: pack.gameType, title: pack.title, description: pack.description, items }, null, 2));
       }
       setEditorMode('form');
     } catch (err) {
@@ -216,14 +300,22 @@ export function PacksPage() {
   }
 
   function handleLoadExample() {
-    const example = gameTab === 'trivial' ? TRIVIAL_EXAMPLE : PASAPALABRA_EXAMPLE;
-    setJsonText(JSON.stringify({ gameType: gameTab, ...example }, null, 2));
-    setTitle(example.title);
-    setDescription(example.description);
     if (gameTab === 'trivial') {
+      setJsonText(JSON.stringify({ gameType: 'trivial', ...TRIVIAL_EXAMPLE }, null, 2));
+      setTitle(TRIVIAL_EXAMPLE.title);
+      setDescription(TRIVIAL_EXAMPLE.description);
       setTrivialItems(TRIVIAL_EXAMPLE.items);
-    } else {
+    } else if (gameTab === 'pasapalabra') {
+      setJsonText(JSON.stringify({ gameType: 'pasapalabra', ...PASAPALABRA_EXAMPLE }, null, 2));
+      setTitle(PASAPALABRA_EXAMPLE.title);
+      setDescription(PASAPALABRA_EXAMPLE.description);
       setRoscoItems(PASAPALABRA_EXAMPLE.items);
+    } else {
+      const example = gameTab === 'impostor' ? IMPOSTOR_EXAMPLE : QUIEN_SOY_EXAMPLE;
+      setJsonText(JSON.stringify({ gameType: gameTab, ...example }, null, 2));
+      setTitle(example.title);
+      setDescription(example.description);
+      setWordItems(toEditableWordItems(example.items));
     }
     setFeedback(null);
   }
@@ -255,33 +347,39 @@ export function PacksPage() {
         setFeedback({ kind: 'err', text: 'El texto JSON tiene un error de sintaxis.' });
         return;
       }
+    } else if (gameTab === 'trivial') {
+      candidate = {
+        gameType: 'trivial',
+        title,
+        description,
+        items: trivialItems.map((q) => ({
+          prompt: q.prompt,
+          options: q.options,
+          correctIndex: q.correctIndex,
+          category: q.category?.trim() || undefined,
+          explanation: q.explanation?.trim() || undefined,
+        })),
+      };
+    } else if (gameTab === 'pasapalabra') {
+      candidate = {
+        gameType: 'pasapalabra',
+        title,
+        description,
+        items: roscoItems.map((item) => ({
+          letter: item.letter.toUpperCase(),
+          mode: item.mode,
+          clue: item.clue,
+          answer: item.answer,
+          aliases: item.aliases?.filter((a) => a.trim().length > 0),
+        })),
+      };
     } else {
-      candidate =
-        gameTab === 'trivial'
-          ? {
-              gameType: 'trivial',
-              title,
-              description,
-              items: trivialItems.map((q) => ({
-                prompt: q.prompt,
-                options: q.options,
-                correctIndex: q.correctIndex,
-                category: q.category?.trim() || undefined,
-                explanation: q.explanation?.trim() || undefined,
-              })),
-            }
-          : {
-              gameType: 'pasapalabra',
-              title,
-              description,
-              items: roscoItems.map((item) => ({
-                letter: item.letter.toUpperCase(),
-                mode: item.mode,
-                clue: item.clue,
-                answer: item.answer,
-                aliases: item.aliases?.filter((a) => a.trim().length > 0),
-              })),
-            };
+      candidate = {
+        gameType: gameTab,
+        title,
+        description,
+        items: toPayloadWordItems(wordItems),
+      };
     }
 
     const validation = ContentPackInputSchema.safeParse(candidate);
@@ -306,7 +404,11 @@ export function PacksPage() {
         setFeedback({ kind: 'ok', text: 'Banco creado y listo para tus salas.' });
       }
       resetEditor();
-      await loadPacks(validation.data.gameType === 'pasapalabra' ? 'pasapalabra' : 'trivial');
+      if (validation.data.gameType !== gameTab) {
+        setGameTab(validation.data.gameType);
+      } else {
+        await loadPacks(validation.data.gameType);
+      }
     } catch (err) {
       setFeedback({
         kind: 'err',
@@ -353,16 +455,16 @@ export function PacksPage() {
               <ArrowLeft className="h-3.5 w-3.5" />
               Volver al salón
             </Link>
-            <h1 className="font-display text-3xl font-bold tracking-tight">Bancos de preguntas</h1>
+            <h1 className="font-display text-3xl font-bold tracking-tight">Bancos personalizados</h1>
             <p className="text-sm text-[var(--text-muted)]">
-              Crea mazos de Trivial o roscos de Pasapalabra e impórtalos en JSON para jugar con tu grupo.
+              Crea mazos para Trivial, Pasapalabra, El Impostor y Quién soy, o impórtalos en JSON para jugar con tu grupo.
             </p>
           </div>
         </div>
 
         {/* Selector de juego */}
-        <div className="grid grid-cols-2 gap-2">
-          {(['trivial', 'pasapalabra'] as const).map((tab) => (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {PACK_GAME_TYPES.map((tab) => (
             <button
               key={tab}
               type="button"
@@ -373,7 +475,7 @@ export function PacksPage() {
                   : 'border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--text)]'
               }`}
             >
-              {tab === 'trivial' ? 'Trivial' : 'Pasapalabra'}
+              {PACK_TAB_LABELS[tab]}
             </button>
           ))}
         </div>
@@ -399,7 +501,7 @@ export function PacksPage() {
             <div className="card-salon p-4 text-sm text-[var(--text-muted)]">Cargando bancos...</div>
           ) : packs.length === 0 ? (
             <div className="card-salon p-4 text-sm text-[var(--text-muted)]">
-              Todavía no hay bancos personalizados para {gameTab === 'trivial' ? 'Trivial' : 'Pasapalabra'}.
+              Todavía no hay bancos personalizados para {PACK_TAB_LABELS[gameTab]}.
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -413,7 +515,7 @@ export function PacksPage() {
                           {pack.title}
                         </h3>
                         <span className="shrink-0 rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-xs font-medium text-[var(--text-muted)]">
-                          {pack.itemCount} {gameTab === 'trivial' ? 'preg.' : 'letras'}
+                          {pack.itemCount} {PACK_ITEM_UNIT_LABELS[gameTab]}
                         </span>
                       </div>
                       {pack.description && (
@@ -662,7 +764,7 @@ export function PacksPage() {
                       Añadir pregunta
                     </button>
                   </div>
-                ) : (
+                ) : gameTab === 'pasapalabra' ? (
                   <div className="space-y-2.5">
                     <p className="text-xs text-[var(--text-muted)]">
                       Añade entre 10 y 27 letras sin repetir (puedes importar un rosco completo en JSON).
@@ -745,6 +847,88 @@ export function PacksPage() {
                     >
                       <Plus className="h-4 w-4" />
                       Añadir letra
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <p className="text-xs text-[var(--text-muted)]">
+                      Añade entre 6 y 100 {gameTab === 'impostor' ? 'palabras' : 'tarjetas'}. Puedes indicar categoría y sinónimos separados por comas.
+                    </p>
+                    {wordItems.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)]/40 p-3 space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold text-[var(--accent)]">
+                            {gameTab === 'impostor' ? `Palabra ${idx + 1}` : `Tarjeta ${idx + 1}`}
+                          </span>
+                          {wordItems.length > 6 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setWordItems((prev) => prev.filter((_, i) => i !== idx))
+                              }
+                              className="text-xs text-[var(--danger)] hover:underline"
+                            >
+                              Quitar
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            value={item.word}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setWordItems((prev) =>
+                                prev.map((w, i) => (i === idx ? { ...w, word: val } : w))
+                              );
+                            }}
+                            placeholder={
+                              gameTab === 'impostor'
+                                ? 'Palabra secreta'
+                                : 'Personaje, objeto o cifra'
+                            }
+                            maxLength={60}
+                            className="input-salon w-full text-sm"
+                          />
+                          <input
+                            type="text"
+                            value={item.category}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setWordItems((prev) =>
+                                prev.map((w, i) => (i === idx ? { ...w, category: val } : w))
+                              );
+                            }}
+                            placeholder="Categoría (opcional)"
+                            maxLength={40}
+                            className="input-salon w-full text-xs"
+                          />
+                        </div>
+                        <input
+                          type="text"
+                          value={item.aliasesText}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setWordItems((prev) =>
+                              prev.map((w, i) => (i === idx ? { ...w, aliasesText: val } : w))
+                            );
+                          }}
+                          placeholder="Alias o respuestas equivalentes separadas por comas (opcional)"
+                          className="input-salon w-full text-xs"
+                        />
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      disabled={wordItems.length >= 100}
+                      onClick={() => setWordItems((prev) => [...prev, emptyWordItem()])}
+                      className="btn-secondary w-full flex items-center justify-center gap-1.5 text-sm"
+                    >
+                      <Plus className="h-4 w-4" />
+                      {gameTab === 'impostor' ? 'Añadir palabra' : 'Añadir tarjeta'}
                     </button>
                   </div>
                 )}

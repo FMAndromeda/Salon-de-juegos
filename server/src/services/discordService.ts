@@ -16,11 +16,12 @@ function slugifyTableId(name: string): string {
   return base.length >= 2 ? base : `mesa-${Date.now().toString(36)}`;
 }
 
-export async function listDiscordTables(): Promise<DiscordTable[]> {
+export async function listDiscordTables(options?: { onlyActive?: boolean }): Promise<DiscordTable[]> {
   const snap = await db.collection(DISCORD_TABLES_COL).get();
   const tables = snap.docs.map((doc) => doc.data() as DiscordTable);
-  tables.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'es'));
-  return tables;
+  const filtered = options?.onlyActive ? tables.filter((t) => t.active) : tables;
+  filtered.sort((a, b) => a.order - b.order || a.name.localeCompare(b.name, 'es'));
+  return filtered;
 }
 
 export async function getDiscordTableSnapshot(

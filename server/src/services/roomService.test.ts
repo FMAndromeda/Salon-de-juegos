@@ -166,6 +166,7 @@ describe('roomService', () => {
 
     const previewBefore = await svc.getRoomPreview(room.code);
     expect(previewBefore.discordTableSnapshot?.name).toBe('Mesa 1');
+    expect('inviteUrl' in previewBefore.discordTableSnapshot!).toBe(false);
 
     const archived = await svc.archiveRoom(host, room.code);
     expect(archived.status).toBe('archived');

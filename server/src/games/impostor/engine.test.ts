@@ -16,10 +16,10 @@ function makePlayers(count: number): RoomPlayer[] {
 }
 
 describe('impostorEngine', () => {
-  it('mantiene la palabra oculta al impostor en secrets y fuera de publicState', () => {
+  it('mantiene la palabra oculta al impostor en secrets y fuera de publicState', async () => {
     const players = makePlayers(4);
     const config = impostorEngine.parseConfig({ category: 'lugares', impostorCount: 1, showCategoryToImpostor: true });
-    const state = impostorEngine.initState(players, config, { nowMs: 1000, rng: () => 0.1 });
+    const state = await impostorEngine.initState(players, config, { nowMs: 1000, rng: () => 0.1 });
 
     const pub = impostorEngine.projectPublicState(state);
     expect(pub.revealedWord).toBeNull();
@@ -43,15 +43,15 @@ describe('impostorEngine', () => {
     expect(crewCount).toBe(3);
   });
 
-  it('soporta 2 impostores solo con 6+ jugadores', () => {
-    const small = impostorEngine.initState(
+  it('soporta 2 impostores solo con 6+ jugadores', async () => {
+    const small = await impostorEngine.initState(
       makePlayers(4),
       impostorEngine.parseConfig({ impostorCount: 2 }),
       { nowMs: 1000, rng: () => 0.2 }
     );
     expect(small.impostorIds).toHaveLength(1);
 
-    const large = impostorEngine.initState(
+    const large = await impostorEngine.initState(
       makePlayers(6),
       impostorEngine.parseConfig({ impostorCount: 2 }),
       { nowMs: 1000, rng: () => 0.2 }
@@ -59,10 +59,10 @@ describe('impostorEngine', () => {
     expect(large.impostorIds).toHaveLength(2);
   });
 
-  it('flujo completo en modo texto: pistas -> votos ocultos -> última oportunidad -> victoria impostor', () => {
+  it('flujo completo en modo texto: pistas -> votos ocultos -> última oportunidad -> victoria impostor', async () => {
     const players = makePlayers(4);
     const ctx = { nowMs: 1000, rng: () => 0.3 };
-    let state = impostorEngine.initState(
+    let state = await impostorEngine.initState(
       players,
       impostorEngine.parseConfig({
         category: 'lugares',
@@ -115,10 +115,10 @@ describe('impostorEngine', () => {
     expect(impostorEngine.projectPublicState(state).revealedWord).toBe(state.word);
   });
 
-  it('maneja empate en votación multi_round abriendo una nueva ronda de pistas', () => {
+  it('maneja empate en votación multi_round abriendo una nueva ronda de pistas', async () => {
     const players = makePlayers(4);
     const ctx = { nowMs: 1000, rng: () => 0.4 };
-    let state = impostorEngine.initState(
+    let state = await impostorEngine.initState(
       players,
       impostorEngine.parseConfig({ clueMode: 'voice', eliminationMode: 'multi_round' }),
       ctx
@@ -134,5 +134,50 @@ describe('impostorEngine', () => {
     expect(state.round).toBe(2);
     expect(state.lastVoteResult?.isTie).toBe(true);
     expect(state.lastVoteResult?.eliminatedUid).toBeNull();
+  });
+
+  it('usa un banco personalizado de palabras y cae al mazo integrado si falta', async () => {
+    const players = makePlayers(3);
+    const config = impostorEngine.parseConfig({
+      packSource: 'custom',
+      customPackId: 'pack-123456abcdef',
+      showCategoryToImpostor: true,
+    });
+
+    const customState = await impostorEngine.initState(players, config, {
+      nowMs: 1000,
+      rng: () => 0,
+      loadPack: async () => ({
+        id: 'pack-123456abcdef',
+        gameType: 'impostor',
+        title: 'Viajes del grupo',
+        description: '',
+        authorUid: 'p1',
+        authorName: 'Ana',
+        visibility: 'public',
+        itemCount: 1,
+        updatedAtMs: 1000,
+        items: [
+          {
+            id: 'w-1',
+            prompt: 'Sagrada Familia',
+            answer: 'Sagrada Familia',
+            aliases: ['Templo Expiatorio'],
+            category: 'Barcelona',
+          },
+        ],
+      }),
+    });
+    expect(customState.word).toBe('Sagrada Familia');
+    expect(customState.categoryLabel).toBe('Barcelona');
+    expect(customState.aliases).toEqual(['Templo Expiatorio']);
+
+    const fallbackState = await impostorEngine.initState(players, config, {
+      nowMs: 1000,
+      rng: () => 0.1,
+      loadPack: async () => null,
+    });
+    expect(fallbackState.word.length).toBeGreaterThan(0);
+    expect(fallbackState.word).not.toBe('Sagrada Familia');
   });
 });

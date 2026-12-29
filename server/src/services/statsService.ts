@@ -527,7 +527,10 @@ export async function getSeasonDetail(seasonId: string): Promise<SeasonDetailRes
         b.bronzeCount - a.bronzeCount
     );
 
-  const gameRankings = gamesSnap.docs.map((d) => d.data() as SeasonGameRankingDoc);
+  const gameRankings = gamesSnap.docs.map((d) => {
+    const { rawByUser: _ignored, ...publicDoc } = d.data() as SeasonGameRankingDoc;
+    return publicDoc;
+  });
 
   return { season, standings, gameRankings };
 }

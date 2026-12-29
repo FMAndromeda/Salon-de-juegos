@@ -25,6 +25,8 @@ export const QUIEN_SOY_CATEGORY_LABELS: Record<QuienSoyCategory, string> = {
 export const QuienSoyConfigSchema = z.object({
   assignmentMode: z.enum(['deck', 'manual_postit']).default('deck'),
   category: z.enum(QUIEN_SOY_CATEGORIES).default('random'),
+  packSource: z.enum(['builtin', 'custom']).default('builtin'),
+  customPackId: z.string().trim().min(1).max(64).nullable().optional().default(null),
   finishMode: z.enum(['full_podium', 'first_winner']).default('full_podium'),
   allowTextGuess: z.boolean().default(true),
 });

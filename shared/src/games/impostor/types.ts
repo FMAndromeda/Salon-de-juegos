@@ -26,6 +26,8 @@ export const IMPOSTOR_CATEGORY_LABELS: Record<ImpostorCategory, string> = {
 
 export const ImpostorConfigSchema = z.object({
   category: z.enum(IMPOSTOR_CATEGORIES).default('random'),
+  packSource: z.enum(['builtin', 'custom']).default('builtin'),
+  customPackId: z.string().trim().min(1).max(64).nullable().optional().default(null),
   clueMode: z.enum(['voice', 'text']).default('voice'),
   impostorCount: z.union([z.literal(1), z.literal(2)]).default(1),
   showCategoryToImpostor: z.boolean().default(true),

@@ -20,6 +20,8 @@ export const impostorManifest: GameManifest<ImpostorConfig> = {
   recommendedVoice: true,
   defaultConfig: {
     category: 'random',
+    packSource: 'builtin',
+    customPackId: null,
     clueMode: 'voice',
     impostorCount: 1,
     showCategoryToImpostor: true,

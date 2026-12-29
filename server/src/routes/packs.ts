@@ -15,6 +15,19 @@ import { isSalonUnlockedForUser } from '../services/userService.js';
 export const packsRouter = Router();
 
 const packLimiter = createRateLimiter({ windowMs: 60_000, maxRequests: 25, keyPrefix: 'packs' });
+const packReadLimiter = createRateLimiter({
+  windowMs: 60_000,
+  maxRequests: 60,
+  keyPrefix: 'packs_read',
+});
+
+function parsePackId(raw: unknown): string {
+  const id = String(raw ?? '');
+  if (!/^pack-[0-9a-f]{12}$/.test(id)) {
+    throw new AppError(400, 'INVALID_PACK_ID', 'ID de banco no válido.');
+  }
+  return id;
+}
 
 async function ensureSalonAccess(req: Parameters<typeof isSalonUnlockedForUser>[0]) {
   const unlocked = await isSalonUnlockedForUser(req);
@@ -23,7 +36,7 @@ async function ensureSalonAccess(req: Parameters<typeof isSalonUnlockedForUser>[
   }
 }
 
-packsRouter.get('/packs', requireAuth, requireGoogleUser, async (req, res, next) => {
+packsRouter.get('/packs', requireAuth, requireGoogleUser, packReadLimiter, async (req, res, next) => {
   try {
     await ensureSalonAccess(req.auth!);
     const rawType = typeof req.query.gameType === 'string' ? req.query.gameType : undefined;
@@ -38,10 +51,11 @@ packsRouter.get('/packs', requireAuth, requireGoogleUser, async (req, res, next)
   }
 });
 
-packsRouter.get('/packs/:id', requireAuth, requireGoogleUser, async (req, res, next) => {
+packsRouter.get('/packs/:id', requireAuth, requireGoogleUser, packReadLimiter, async (req, res, next) => {
   try {
     await ensureSalonAccess(req.auth!);
-    const pack = await getPackDoc(String(req.params.id));
+    const id = parsePackId(req.params.id);
+    const pack = await getPackDoc(id);
     if (!pack) {
       throw new AppError(404, 'PACK_NOT_FOUND', 'Banco no encontrado.');
     }
@@ -65,8 +79,9 @@ packsRouter.post('/packs', requireAuth, requireGoogleUser, packLimiter, async (r
 packsRouter.put('/packs/:id', requireAuth, requireGoogleUser, packLimiter, async (req, res, next) => {
   try {
     await ensureSalonAccess(req.auth!);
+    const id = parsePackId(req.params.id);
     const input = ContentPackInputSchema.parse(req.body);
-    const pack = await updatePack(req.auth!, String(req.params.id), input);
+    const pack = await updatePack(req.auth!, id, input);
     res.json({ pack });
   } catch (err) {
     next(err);
@@ -76,7 +91,8 @@ packsRouter.put('/packs/:id', requireAuth, requireGoogleUser, packLimiter, async
 packsRouter.delete('/packs/:id', requireAuth, requireGoogleUser, packLimiter, async (req, res, next) => {
   try {
     await ensureSalonAccess(req.auth!);
-    await deletePack(req.auth!, String(req.params.id));
+    const id = parsePackId(req.params.id);
+    await deletePack(req.auth!, id);
     res.json({ ok: true });
   } catch (err) {
     next(err);

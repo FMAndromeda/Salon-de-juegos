@@ -58,7 +58,7 @@ export interface RoomPreview {
   hostName: string;
   playerCount: number;
   maxPlayers: number;
-  discordTableSnapshot: DiscordTableSnapshot | null;
+  discordTableSnapshot: Pick<DiscordTableSnapshot, 'id' | 'name'> | null;
   isJoinable: boolean;
 }
 

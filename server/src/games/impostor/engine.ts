@@ -246,7 +246,11 @@ export const impostorEngine: GameEngine<
     return ImpostorMoveSchema.parse(rawMove);
   },
 
-  initState(players: RoomPlayer[], config: ImpostorConfig, ctx: EngineContext): ImpostorServerState {
+  async initState(
+    players: RoomPlayer[],
+    config: ImpostorConfig,
+    ctx: EngineContext
+  ): Promise<ImpostorServerState> {
     const orderedPlayers = [...players].sort((a, b) => a.order - b.order);
     const playerOrder = orderedPlayers.map((p) => p.uid);
     const shuffledForTurn = shuffle(playerOrder, ctx.rng);
@@ -254,10 +258,32 @@ export const impostorEngine: GameEngine<
     const impostorTotal = effectiveImpostorCount(playerOrder.length, config.impostorCount);
     const impostorIds = shuffle(playerOrder, ctx.rng).slice(0, impostorTotal);
 
-    const categoryKey = pickCategory(config.category, ctx.rng);
-    const deck = DECKS[categoryKey];
-    const itemIdx = Math.floor(ctx.rng() * deck.items.length);
-    const picked = deck.items[itemIdx] ?? { word: 'Aeropuerto' };
+    let categoryKey: Exclude<ImpostorCategory, 'random'> = 'lugares';
+    let categoryLabel = '';
+    let word = '';
+    let aliases: string[] = [];
+
+    if (config.packSource === 'custom' && config.customPackId && ctx.loadPack) {
+      const pack = await ctx.loadPack(config.customPackId);
+      if (pack && pack.gameType === 'impostor' && pack.items.length >= 1) {
+        const itemIdx = Math.floor(ctx.rng() * pack.items.length);
+        const picked = pack.items[itemIdx] ?? pack.items[0]!;
+        categoryKey = 'lugares';
+        categoryLabel = picked.category?.trim() || pack.title;
+        word = picked.prompt;
+        aliases = picked.aliases ?? [];
+      }
+    }
+
+    if (!word) {
+      categoryKey = pickCategory(config.category, ctx.rng);
+      const deck = DECKS[categoryKey];
+      const itemIdx = Math.floor(ctx.rng() * deck.items.length);
+      const picked = deck.items[itemIdx] ?? { word: 'Aeropuerto' };
+      categoryLabel = deck.label;
+      word = picked.word;
+      aliases = picked.aliases ?? [];
+    }
 
     return {
       phase: 'clues',
@@ -273,9 +299,9 @@ export const impostorEngine: GameEngine<
       impostorIds,
       activeImpostorIds: [...impostorIds],
       categoryKey,
-      categoryLabel: deck.label,
-      word: picked.word,
-      aliases: picked.aliases ?? [],
+      categoryLabel,
+      word,
+      aliases,
       clues: [],
       votes: {},
       lastVoteResult: null,
