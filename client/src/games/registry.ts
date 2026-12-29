@@ -15,6 +15,13 @@ const GAME_LOADERS: Partial<Record<GameType, ModuleLoader>> = {
   'sudoku-race': () => import('./sudoku-race'),
   trivial: () => import('./trivial'),
   pasapalabra: () => import('./pasapalabra'),
+  ajedrez: () => import('./ajedrez'),
+  oca: () => import('./oca'),
+  parchis: () => import('./parchis'),
+  domino: () => import('./domino'),
+  'coop-geo': () => import('./coop-geo'),
+  'coop-history': () => import('./coop-history'),
+  'coop-cinema': () => import('./coop-cinema'),
 };
 
 const lazyCache = new Map<GameType, React.LazyExoticComponent<React.ComponentType<any>>>();

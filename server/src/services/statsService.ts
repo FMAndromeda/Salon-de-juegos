@@ -2,6 +2,8 @@ import crypto from 'node:crypto';
 import type {
   GameRankingRow,
   GameType,
+  GroupRecordDoc,
+  GroupRecordRun,
   MatchResult,
   MedalBreakdownEntry,
   RawGameStat,
@@ -20,6 +22,8 @@ const USER_STATS_COL = 'userStats';
 const SEASONS_COL = 'seasons';
 const GAME_RANKINGS_SUBCOL = 'gameRankings';
 const STANDINGS_SUBCOL = 'standings';
+const GROUP_RECORDS_COL = 'groupRecords';
+const COOP_GAME_TYPES: GameType[] = ['coop-geo', 'coop-history', 'coop-cinema'];
 
 export const ALL_TIME_SEASON_ID = 'all-time';
 const MEDAL_POINTS: Record<number, number> = { 1: 5, 2: 3, 3: 1 };
@@ -81,6 +85,7 @@ export function mergeRawGameStat(
     scoringCategory: Exclude<ScoringCategory, 'cooperative'>;
     rank: number;
     won: boolean;
+    drew?: boolean;
     score?: number;
     timeMs?: number;
     attempts?: number;
@@ -138,7 +143,8 @@ export function mergeRawGameStat(
     played: base.played + 1,
     wins: base.wins + (input.won ? 1 : 0),
     podiums: base.podiums + (input.rank <= 3 ? 1 : 0),
-    losses: base.losses + (input.won ? 0 : 1),
+    losses: base.losses + (!input.won && !input.drew ? 1 : 0),
+    draws: base.draws + (input.drew ? 1 : 0),
     elo: Math.round(base.elo + (input.eloDelta ?? 0)),
     rankSum: base.rankSum + input.rank,
     bestScore: nextBestScore,
@@ -164,7 +170,10 @@ export function computeGameLeaderboard(
 
     let metricLabel = `${Math.round(winRate * 100)}% victorias`;
     if (scoringCategory === 'duel') {
-      metricLabel = `${stat.elo} Elo · ${stat.wins}V/${stat.losses}D`;
+      metricLabel =
+        stat.draws > 0
+          ? `${stat.elo} Elo · ${stat.wins}V/${stat.draws}E/${stat.losses}D`
+          : `${stat.elo} Elo · ${stat.wins}V/${stat.losses}D`;
     } else if (scoringCategory === 'puzzle_quiz') {
       if (gameType === 'wordle-race') {
         metricLabel =
@@ -333,7 +342,7 @@ async function updateSeasonStats(
           const myElo = rawByUser[p.uid]?.elo ?? 1000;
           const oppElo = rawByUser[opp.uid]?.elo ?? 1000;
           const expected = 1 / (1 + Math.pow(10, (oppElo - myElo) / 400));
-          const actual = p.won ? 1 : 0;
+          const actual = p.won ? 1 : p.drew ? 0.5 : 0;
           eloDelta = 32 * (actual - expected);
         }
       }
@@ -345,6 +354,7 @@ async function updateSeasonStats(
         scoringCategory: result.scoringCategory,
         rank: p.rank,
         won: p.won,
+        drew: p.drew,
         score: p.score,
         timeMs: p.timeMs,
         attempts: p.attempts,
@@ -388,18 +398,145 @@ async function updateSeasonStats(
   });
 }
 
+function emptyGroupRecord(gameType: GameType, nowMs = Date.now()): GroupRecordDoc {
+  return {
+    gameType,
+    totalRuns: 0,
+    bestTimeMs: null,
+    bestCompletionPct: 0,
+    bestScore: 0,
+    currentStreak: 0,
+    longestStreak: 0,
+    perfectClears: 0,
+    badges: [],
+    topRuns: [],
+    updatedAtMs: nowMs,
+  };
+}
+
+export function mergeGroupRecord(
+  prev: GroupRecordDoc | null,
+  gameType: GameType,
+  run: GroupRecordRun,
+  nowMs: number
+): GroupRecordDoc {
+  const base = prev ?? emptyGroupRecord(gameType, nowMs);
+  const totalRuns = base.totalRuns + 1;
+  const perfectClears = base.perfectClears + (run.perfectClear ? 1 : 0);
+  const currentStreak = run.perfectClear ? base.currentStreak + 1 : 0;
+  const longestStreak = Math.max(base.longestStreak, currentStreak);
+  const bestCompletionPct = Math.max(base.bestCompletionPct, run.completedPct);
+  const bestScore = Math.max(base.bestScore, run.score);
+  const bestTimeMs =
+    run.perfectClear && run.durationMs > 0
+      ? base.bestTimeMs === null
+        ? run.durationMs
+        : Math.min(base.bestTimeMs, run.durationMs)
+      : base.bestTimeMs;
+
+  const topRuns = [...base.topRuns, run]
+    .sort((a, b) => {
+      if (a.perfectClear !== b.perfectClear) return a.perfectClear ? -1 : 1;
+      if (b.completedPct !== a.completedPct) return b.completedPct - a.completedPct;
+      if (a.durationMs !== b.durationMs) return a.durationMs - b.durationMs;
+      return b.score - a.score;
+    })
+    .slice(0, 5);
+
+  const badgeSet = new Set<string>(base.badges);
+  if (perfectClears >= 1) badgeSet.add('Primera victoria');
+  if (perfectClears >= 3) badgeSet.add('100 % impecable');
+  if (run.perfectClear && (run.livesRemaining === null || run.livesRemaining >= 3)) {
+    badgeSet.add('Sin apenas rasguños');
+  }
+  if (run.perfectClear && run.durationMs > 0 && run.durationMs <= 180_000) {
+    badgeSet.add('Contrarreloj');
+  }
+  if (longestStreak >= 3) badgeSet.add('Racha x3');
+  if (totalRuns >= 5) badgeSet.add('Veteranos');
+
+  return {
+    gameType,
+    totalRuns,
+    bestTimeMs,
+    bestCompletionPct,
+    bestScore,
+    currentStreak,
+    longestStreak,
+    perfectClears,
+    badges: Array.from(badgeSet),
+    topRuns,
+    updatedAtMs: nowMs,
+  };
+}
+
+export async function listGroupRecords(): Promise<GroupRecordDoc[]> {
+  const snaps = await Promise.all(
+    COOP_GAME_TYPES.map((gt) => db.collection(GROUP_RECORDS_COL).doc(gt).get())
+  );
+  const nowMs = Date.now();
+  return COOP_GAME_TYPES.map((gt, idx) => {
+    const snap = snaps[idx];
+    return snap && snap.exists
+      ? (snap.data() as GroupRecordDoc)
+      : emptyGroupRecord(gt, nowMs);
+  });
+}
+
 export async function recordCompletedMatch(
   result: MatchResult,
   meta: { roomCode: string; players: RoomPlayer[] }
 ): Promise<void> {
-  if (result.kind !== 'competitive') return; // Cooperativos llegan en Fase 3
-  const registered = result.placements.filter((p) => !p.isGuest);
-  if (registered.length === 0) return;
-
   const nowMs = Date.now();
   const seasonId = getSeasonId(nowMs);
   const matchId = `m-${nowMs}-${crypto.randomBytes(3).toString('hex')}`;
   const playerMeta = new Map(meta.players.map((p) => [p.uid, p]));
+
+  if (result.kind === 'cooperative') {
+    const registeredUids = result.participantUids.filter((uid) => {
+      const p = playerMeta.get(uid);
+      return p && !p.isGuest;
+    });
+    if (registeredUids.length === 0) return;
+
+    await db.collection(MATCHES_COL).doc(matchId).set({
+      id: matchId,
+      roomCode: meta.roomCode,
+      gameType: result.gameType,
+      scoringCategory: 'cooperative',
+      seasonId,
+      durationMs: result.durationMs,
+      finishedAtMs: nowMs,
+      participantUids: registeredUids,
+      result,
+    });
+
+    const run: GroupRecordRun = {
+      matchId,
+      roomCode: meta.roomCode,
+      completedPct: Math.round(result.completedPct),
+      perfectClear: result.perfectClear,
+      durationMs: result.durationMs,
+      score: result.score ?? 0,
+      livesRemaining: result.livesRemaining ?? null,
+      participantNames: result.participantUids
+        .map((uid) => playerMeta.get(uid)?.displayName ?? 'Jugador')
+        .slice(0, 8),
+      finishedAtMs: nowMs,
+    };
+
+    const recRef = db.collection(GROUP_RECORDS_COL).doc(result.gameType);
+    await db.runTransaction(async (tx) => {
+      const snap = await tx.get(recRef);
+      const prev = snap.exists ? (snap.data() as GroupRecordDoc) : null;
+      const merged = mergeGroupRecord(prev, result.gameType, run, nowMs);
+      tx.set(recRef, merged);
+    });
+    return;
+  }
+
+  const registered = result.placements.filter((p) => !p.isGuest);
+  if (registered.length === 0) return;
 
   await db.collection(MATCHES_COL).doc(matchId).set({
     id: matchId,
@@ -414,20 +551,44 @@ export async function recordCompletedMatch(
   });
 
   // Actualizar estadísticas globales crudas por usuario
+  const duelElos = new Map<string, number>();
+  if (result.scoringCategory === 'duel' && registered.length === 2) {
+    const snaps = await Promise.all(
+      registered.map((p) =>
+        db.collection(USER_STATS_COL).doc(p.uid).collection('games').doc(result.gameType).get()
+      )
+    );
+    registered.forEach((p, idx) => {
+      const prev = snaps[idx]?.exists ? (snaps[idx]!.data() as UserGameStatsDoc) : undefined;
+      duelElos.set(p.uid, prev?.elo ?? 1000);
+    });
+  }
+
   for (const p of registered) {
     const statRef = db.collection(USER_STATS_COL).doc(p.uid).collection('games').doc(result.gameType);
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(statRef);
       const prev = snap.exists ? (snap.data() as UserGameStatsDoc) : undefined;
+      let nextElo = prev?.elo ?? 1000;
+      if (result.scoringCategory === 'duel' && registered.length === 2) {
+        const opp = registered.find((x) => x.uid !== p.uid);
+        if (opp) {
+          const myElo = duelElos.get(p.uid) ?? nextElo;
+          const oppElo = duelElos.get(opp.uid) ?? 1000;
+          const expected = 1 / (1 + Math.pow(10, (oppElo - myElo) / 400));
+          const actual = p.won ? 1 : p.drew ? 0.5 : 0;
+          nextElo = Math.round(nextElo + 32 * (actual - expected));
+        }
+      }
       const merged: UserGameStatsDoc = {
         uid: p.uid,
         gameType: result.gameType,
         played: (prev?.played ?? 0) + 1,
         wins: (prev?.wins ?? 0) + (p.won ? 1 : 0),
         podiums: (prev?.podiums ?? 0) + (p.rank <= 3 ? 1 : 0),
-        losses: (prev?.losses ?? 0) + (p.won ? 0 : 1),
-        draws: prev?.draws ?? 0,
-        elo: prev?.elo ?? 1000,
+        losses: (prev?.losses ?? 0) + (!p.won && !p.drew ? 1 : 0),
+        draws: (prev?.draws ?? 0) + (p.drew ? 1 : 0),
+        elo: nextElo,
         bestScore:
           p.score !== undefined
             ? prev?.bestScore == null

@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Assumed Data Model (Phase 1 + Phase 2 active collections; all mutations happen exclusively via backend Admin SDK):
+// Assumed Data Model (Phase 1 + Phase 2 + Phase 3 active collections; all mutations happen exclusively via backend Admin SDK):
 // - users/{userId}: { uid: string, displayName: string, photoURL: string|null, email: string|null, isGuest: bool, role: 'member'|'admin', salonUnlocked: bool, preferences: map, createdAtMs: number, lastSeenAtMs: number }
 // - discordTables/{tableId}: { id: string, name: string, inviteUrl: string (https://discord.gg/...), order: number, active: bool, updatedAtMs: number }
 // - rooms/{roomId}: { id: string, code: string, gameType: string, engineFamily: number, status: 'waiting'|'playing'|'finished'|'archived', visibility: 'lobby'|'code_only', isOpenInLobby: bool, playMode: 'live'|'async', hostId: string, memberIds: list<string>, players: map, maxPlayers: number, config: map, discordTableId: string|null, discordTableSnapshot: map|null, turn: map|null, gameState: map|null, winnerSummary: map|null, roundNumber: number, createdAtMs: number, updatedAtMs: number, expiresAtMs: number }
@@ -12,8 +12,9 @@ rules_version = '2';
 // - seasons/{seasonId}: { id: string, label: string, isAllTime: bool, totalMatches: number, updatedAtMs: number, topStandings: list }
 // - seasons/{seasonId}/gameRankings/{gameType}: { seasonId: string, gameType: string, scoringCategory: string, minMatchesForRank: number, updatedAtMs: number, rawByUser: map, rankings: list }
 // - seasons/{seasonId}/standings/{userId}: { seasonId: string, uid: string, displayName: string, photoURL: string|null, medalPoints: number, goldCount: number, silverCount: number, bronzeCount: number, gamesRanked: number, breakdown: list, updatedAtMs: number }
+// - groupRecords/{gameType}: { gameType: string, totalRuns: number, bestTimeMs: number|null, bestCompletionPct: number, bestScore: number, currentStreak: number, longestStreak: number, perfectClears: number, badges: list, topRuns: list, updatedAtMs: number }
 //
-// Access Matrix (Client is 100% read-only; all writes and all Phase 2 reads go through authenticated backend API endpoints):
+// Access Matrix (Client is 100% read-only; all writes and all Phase 2/3 stats & pack reads go through authenticated backend API endpoints):
 // - users/{userId}: get -> owner only (request.auth.uid == userId); list/create/update/delete -> false.
 // - discordTables/{tableId}: get/list -> verified Google user with salonUnlocked == true and active == true; create/update/delete -> server only (false).
 // - rooms/{roomId}: get/list -> member (request.auth.uid in memberIds) OR verified Google user with salonUnlocked == true when isOpenInLobby == true; create/update/delete -> server only (false).
@@ -23,6 +24,7 @@ rules_version = '2';
 // - matches/{matchId}: read/write -> server only (false); immutable server ledger.
 // - userStats/{userId}/games/{gameType}: read/write -> server only (false).
 // - seasons/{seasonId} (+ gameRankings, standings): read/write -> server only (false); mediated by /api/rankings/seasons*.
+// - groupRecords/{gameType}: read/write -> server only (false); mediated by /api/rankings/group-records.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -128,6 +130,11 @@ service cloud.firestore {
       match /standings/{userId} {
         allow read, write: if false;
       }
+    }
+
+    // Muro de Récords Grupales (Fase 3): acceso directo denegado; mediado por /api/rankings/group-records
+    match /groupRecords/{gameType} {
+      allow read, write: if false;
     }
 
     // Denegar por defecto cualquier otra ruta

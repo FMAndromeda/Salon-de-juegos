@@ -111,13 +111,13 @@
     },
     "Match": {
       "title": "Match",
-      "description": "Registro inmutable de una partida competitiva finalizada con cuentas Google.",
+      "description": "Registro inmutable de una partida competitiva o cooperativa finalizada con cuentas Google.",
       "type": "object",
       "properties": {
         "id": { "type": "string", "description": "ID único de la partida", "maxLength": 64 },
         "roomCode": { "type": "string", "description": "Código de sala", "maxLength": 6 },
         "gameType": { "type": "string", "description": "Identificador del juego", "maxLength": 40 },
-        "scoringCategory": { "type": "string", "description": "Categoría de puntuación (party_board, puzzle_quiz, duel)", "maxLength": 24 },
+        "scoringCategory": { "type": "string", "description": "Categoría de puntuación (party_board, puzzle_quiz, duel, cooperative)", "maxLength": 24 },
         "seasonId": { "type": "string", "description": "Temporada mensual YYYY-MM", "pattern": "^\\d{4}-\\d{2}$" },
         "durationMs": { "type": "number", "description": "Duración total en ms" },
         "finishedAtMs": { "type": "number", "description": "Epoch ms de finalización" },
@@ -194,6 +194,25 @@
         "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" }
       },
       "required": ["seasonId", "uid", "displayName", "photoURL", "medalPoints", "goldCount", "silverCount", "bronzeCount", "gamesRanked", "breakdown", "updatedAtMs"]
+    },
+    "GroupRecord": {
+      "title": "GroupRecord",
+      "description": "Muro de récords colectivos para juegos cooperativos (escritura y lectura directa solo servidor vía /api/rankings/group-records).",
+      "type": "object",
+      "properties": {
+        "gameType": { "type": "string", "description": "Juego cooperativo", "pattern": "^(coop-geo|coop-history|coop-cinema)$" },
+        "totalRuns": { "type": "number", "description": "Total de partidas cooperativas completadas o finalizadas" },
+        "bestTimeMs": { "type": ["number", "null"], "description": "Mejor tiempo en partidas completadas al 100%" },
+        "bestCompletionPct": { "type": "number", "description": "Mayor porcentaje completado" },
+        "bestScore": { "type": "number", "description": "Mejor puntuación grupal" },
+        "currentStreak": { "type": "number", "description": "Racha actual de victorias 100%" },
+        "longestStreak": { "type": "number", "description": "Racha máxima de victorias 100%" },
+        "perfectClears": { "type": "number", "description": "Número de partidas completadas al 100%" },
+        "badges": { "type": "array", "description": "Insignias colectivas desbloqueadas" },
+        "topRuns": { "type": "array", "description": "Top 5 mejores partidas del grupo" },
+        "updatedAtMs": { "type": "number", "description": "Epoch ms de actualización" }
+      },
+      "required": ["gameType", "totalRuns", "bestTimeMs", "bestCompletionPct", "bestScore", "currentStreak", "longestStreak", "perfectClears", "badges", "topRuns", "updatedAtMs"]
     }
   },
   "firestore": {
@@ -223,7 +242,7 @@
     },
     "/matches/{matchId}": {
       "schema": "Match",
-      "description": "Histórico inmutable de partidas competitivas; acceso directo denegado en cliente (solo servidor)."
+      "description": "Histórico inmutable de partidas competitivas y cooperativas; acceso directo denegado en cliente (solo servidor)."
     },
     "/userStats/{userId}/games/{gameType}": {
       "schema": "UserGameStats",
@@ -240,6 +259,10 @@
     "/seasons/{seasonId}/standings/{userId}": {
       "schema": "SeasonStanding",
       "description": "Medallero individual de la Copa del Salón; acceso directo denegado en cliente (solo servidor vía /api/rankings/seasons*)."
+    },
+    "/groupRecords/{gameType}": {
+      "schema": "GroupRecord",
+      "description": "Muro de Récords Grupales para cooperativos; acceso directo denegado en cliente (solo servidor vía /api/rankings/group-records)."
     }
   }
 }

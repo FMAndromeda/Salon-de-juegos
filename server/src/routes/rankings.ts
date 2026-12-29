@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { requireAuth, requireGoogleUser } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
-import { getSeasonDetail, listSeasons } from '../services/statsService.js';
+import { getSeasonDetail, listGroupRecords, listSeasons } from '../services/statsService.js';
 import { isSalonUnlockedForUser } from '../services/userService.js';
 
 export const rankingsRouter = Router();
@@ -12,6 +12,25 @@ const rankingsLimiter = createRateLimiter({
   maxRequests: 60,
   keyPrefix: 'rankings_read',
 });
+
+rankingsRouter.get(
+  '/rankings/group-records',
+  requireAuth,
+  requireGoogleUser,
+  rankingsLimiter,
+  async (req, res, next) => {
+    try {
+      const unlocked = await isSalonUnlockedForUser(req.auth!);
+      if (!unlocked) {
+        throw new AppError(403, 'SALON_LOCKED', 'Introduce primero la clave del salón.');
+      }
+      const records = await listGroupRecords();
+      res.json({ records });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 rankingsRouter.get(
   '/rankings/seasons',

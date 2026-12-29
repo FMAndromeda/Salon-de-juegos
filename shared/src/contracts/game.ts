@@ -81,6 +81,7 @@ export type MatchResult =
         isGuest: boolean;
         rank: number;
         won: boolean;
+        drew?: boolean;
         score?: number;
         timeMs?: number;
         attempts?: number;

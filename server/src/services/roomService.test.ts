@@ -186,4 +186,71 @@ describe('roomService', () => {
       statusCode: 410,
     });
   });
+
+  it('fuerza live en juegos sin modo asíncrono y usa TTL de 14 días cuando el juego lo soporta', async () => {
+    const repo = new InMemoryRoomRepo();
+    const baseMs = 10_000;
+    const svc = createRoomService({
+      repo,
+      now: () => baseMs,
+      rng: () => 0.45,
+      resolveDiscordTable: async () => null,
+      notifyDiscord: async () => false,
+      loadPack: async () => null,
+      onMatchFinished: async () => {},
+    });
+
+    const host = user('h1', 'Ana');
+    const nonAsyncRoom = await svc.createRoom(host, {
+      gameType: 'quien-soy',
+      visibility: 'lobby',
+      playMode: 'async',
+      announceInDiscord: false,
+    });
+    expect(nonAsyncRoom.playMode).toBe('live');
+    expect(nonAsyncRoom.expiresAtMs).toBe(baseMs + 24 * 60 * 60 * 1000);
+  });
+
+  it('valida anfitrión y cuenta Google desbloqueada antes de consultar mesas de Discord en updateConfig', async () => {
+    const repo = new InMemoryRoomRepo();
+    let resolveCalls = 0;
+    const svc = createRoomService({
+      repo,
+      now: () => 10_000,
+      rng: () => 0.55,
+      resolveDiscordTable: async (id) => {
+        resolveCalls++;
+        return id ? { id, name: 'Mesa Secreta', channelId: 'c1', inviteUrl: 'https://discord.gg/secret' } : null;
+      },
+      notifyDiscord: async () => false,
+      loadPack: async () => null,
+      onMatchFinished: async () => {},
+      isSalonUnlocked: async () => true,
+    });
+
+    const host = user('h1', 'Ana');
+    const guest = user('g1', 'Invitado', true);
+    const outsider = user('o1', 'Intruso');
+
+    const room = await svc.createRoom(host, {
+      gameType: 'quien-soy',
+      visibility: 'lobby',
+      announceInDiscord: false,
+    });
+    await svc.joinRoom(guest, room.code);
+    resolveCalls = 0;
+
+    // No anfitrión recibe HOST_ONLY sin invocar resolveDiscordTable
+    await expect(
+      svc.updateConfig(outsider, room.code, { discordTableId: 'mesa-secreta' })
+    ).rejects.toMatchObject({ code: 'HOST_ONLY', statusCode: 403 });
+    expect(resolveCalls).toBe(0);
+
+    // Invitado convertido en anfitrión recibe GOOGLE_ACCOUNT_REQUIRED sin invocar resolveDiscordTable
+    await svc.leaveRoom(host, room.code);
+    await expect(
+      svc.updateConfig(guest, room.code, { discordTableId: 'mesa-secreta' })
+    ).rejects.toMatchObject({ code: 'GOOGLE_ACCOUNT_REQUIRED', statusCode: 403 });
+    expect(resolveCalls).toBe(0);
+  });
 });

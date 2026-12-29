@@ -88,8 +88,16 @@ export const CreateRoomInputSchema = z.object({
     'sudoku-race',
     'trivial',
     'pasapalabra',
+    'oca',
+    'parchis',
+    'domino',
+    'ajedrez',
+    'coop-geo',
+    'coop-history',
+    'coop-cinema',
   ]),
   visibility: RoomVisibilitySchema.default('lobby'),
+  playMode: z.enum(['live', 'async']).optional().default('live'),
   discordTableId: z.string().trim().min(1).max(64).nullable().optional(),
   announceInDiscord: z.boolean().optional().default(false),
   config: z.record(z.unknown()).optional(),
@@ -107,6 +115,7 @@ export type JoinRoomInput = z.infer<typeof JoinRoomInputSchema>;
 export const UpdateRoomConfigInputSchema = z.object({
   config: z.record(z.unknown()).optional(),
   visibility: RoomVisibilitySchema.optional(),
+  playMode: z.enum(['live', 'async']).optional(),
   discordTableId: z.string().trim().min(1).max(64).nullable().optional(),
 });
 

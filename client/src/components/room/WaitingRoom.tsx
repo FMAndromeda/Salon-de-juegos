@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Crown, Play, Users } from 'lucide-react';
-import { getGameManifest, type RoomPublicDoc } from '@salon/shared';
+import { getGameManifest, type PlayMode, type RoomPublicDoc } from '@salon/shared';
 import { loadClientGameModule } from '../../games/registry';
 import type { GameConfigFormProps } from '../../games/types';
 import type { DiscordTableWithStatus } from '../../hooks/useDiscordTables';
@@ -14,6 +14,7 @@ interface WaitingRoomProps {
     config?: Record<string, unknown>;
     discordTableId?: string | null;
     visibility?: 'lobby' | 'code_only';
+    playMode?: PlayMode;
   }) => Promise<void>;
   onTeamChange?: (teamId: string | null, targetUid?: string) => Promise<void>;
   onStart: () => Promise<void>;
@@ -125,6 +126,25 @@ export function WaitingRoom({
             isSubmitting={isSubmitting}
             onTeamChange={onTeamChange}
           />
+        )}
+
+        {manifest?.supportsAsync && (
+          <div className="space-y-1.5 border-t border-[var(--border)] pt-3">
+            <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Ritmo de partida
+            </label>
+            <select
+              disabled={!isHost || isSubmitting}
+              value={room.playMode}
+              onChange={(e) =>
+                onConfigChange({ playMode: e.target.value as PlayMode })
+              }
+              className="input-salon w-full"
+            >
+              <option value="live">En directo (caduca en 24 h)</option>
+              <option value="async">Asíncrono por turnos (caduca en 14 días)</option>
+            </select>
+          </div>
         )}
 
         {activeTables.length > 0 && isHost && (

@@ -5,6 +5,7 @@ import {
   computeGameLeaderboard,
   formatSeasonLabel,
   getSeasonId,
+  mergeGroupRecord,
   mergeRawGameStat,
 } from './statsService.js';
 
@@ -84,5 +85,44 @@ describe('statsService', () => {
     expect(standings[1]?.medalPoints).toBe(6); // 5 + 1
     expect(standings[2]?.uid).toBe('u3');
     expect(standings[2]?.medalPoints).toBe(3); // 3
+  });
+
+  it('registra empates en duelos 1v1 sin sumar derrotas y calcula Elo en metricLabel', () => {
+    const raw: Record<string, RawGameStat> = {
+      a: mergeRawGameStat(undefined, {
+        uid: 'a', displayName: 'Ana', photoURL: null, gameType: 'ajedrez', scoringCategory: 'duel', rank: 1, won: false, drew: true, eloDelta: 0, nowMs: 1,
+      }),
+      b: mergeRawGameStat(undefined, {
+        uid: 'b', displayName: 'Beto', photoURL: null, gameType: 'ajedrez', scoringCategory: 'duel', rank: 1, won: true, eloDelta: 16, nowMs: 1,
+      }),
+    };
+    const board = computeGameLeaderboard('ajedrez', 'duel', raw);
+    expect(board[0]?.uid).toBe('b');
+    expect(board[0]?.metricLabel).toContain('1V/0D');
+    expect(board[1]?.uid).toBe('a');
+    expect(board[1]?.metricLabel).toContain('0V/1E/0D');
+  });
+
+  it('acumula récords grupales, rachas e insignias en mergeGroupRecord', () => {
+    const r1 = mergeGroupRecord(null, 'coop-geo', {
+      matchId: 'm1', roomCode: 'AAAAAA', completedPct: 100, perfectClear: true, durationMs: 150_000, score: 1200, livesRemaining: 4, participantNames: ['Ana', 'Luis'], finishedAtMs: 1000,
+    }, 1000);
+    expect(r1.totalRuns).toBe(1);
+    expect(r1.perfectClears).toBe(1);
+    expect(r1.currentStreak).toBe(1);
+    expect(r1.bestTimeMs).toBe(150_000);
+    expect(r1.badges).toContain('Primera victoria');
+    expect(r1.badges).toContain('Contrarreloj');
+    expect(r1.badges).toContain('Sin apenas rasguños');
+
+    const r2 = mergeGroupRecord(r1, 'coop-geo', {
+      matchId: 'm2', roomCode: 'BBBBBB', completedPct: 60, perfectClear: false, durationMs: 40_000, score: 500, livesRemaining: 0, participantNames: ['Ana', 'Luis'], finishedAtMs: 2000,
+    }, 2000);
+    expect(r2.totalRuns).toBe(2);
+    expect(r2.currentStreak).toBe(0);
+    expect(r2.longestStreak).toBe(1);
+    // El fallo rápido NO reemplaza bestTimeMs
+    expect(r2.bestTimeMs).toBe(150_000);
+    expect(r2.topRuns[0]?.matchId).toBe('m1');
   });
 });

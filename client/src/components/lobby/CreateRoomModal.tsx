@@ -1,8 +1,34 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Eye, Lock, X } from 'lucide-react';
-import { GAME_CATALOG, type GameType, type RoomPublicDoc, type RoomVisibility } from '@salon/shared';
+import { Bell, Clock, Eye, Lock, X } from 'lucide-react';
+import {
+  GAME_CATALOG,
+  getGameManifest,
+  type GameManifest,
+  type GameType,
+  type PlayMode,
+  type RoomPublicDoc,
+  type RoomVisibility,
+} from '@salon/shared';
 import type { DiscordTableWithStatus } from '../../hooks/useDiscordTables';
 import { apiRequest } from '../../lib/api';
+
+type CatalogFilter = 'all' | 'party' | 'puzzle' | 'board' | 'coop';
+
+function matchesFilter(game: GameManifest<any>, filter: CatalogFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'coop') return game.scoringCategory === 'cooperative';
+  if (filter === 'board') return game.engineFamily === 4;
+  if (filter === 'puzzle') return game.scoringCategory === 'puzzle_quiz';
+  return game.id === 'impostor' || game.id === 'quien-soy';
+}
+
+const FILTERS: Array<{ id: CatalogFilter; label: string }> = [
+  { id: 'all', label: 'Todos' },
+  { id: 'party', label: 'Party y voz' },
+  { id: 'puzzle', label: 'Puzles y quiz' },
+  { id: 'board', label: 'Mesa' },
+  { id: 'coop', label: 'Cooperativos' },
+];
 
 interface CreateRoomModalProps {
   open: boolean;
@@ -22,7 +48,9 @@ export function CreateRoomModal({
   onCreated,
 }: CreateRoomModalProps) {
   const [gameType, setGameType] = useState<GameType>(initialGameType ?? 'impostor');
+  const [filter, setFilter] = useState<CatalogFilter>('all');
   const [visibility, setVisibility] = useState<RoomVisibility>('lobby');
+  const [playMode, setPlayMode] = useState<PlayMode>('live');
   const [discordTableId, setDiscordTableId] = useState<string>('');
   const [announceInDiscord, setAnnounceInDiscord] = useState(webhookConfigured);
   const [submitting, setSubmitting] = useState(false);
@@ -31,6 +59,8 @@ export function CreateRoomModal({
   useEffect(() => {
     if (open && initialGameType) {
       setGameType(initialGameType);
+      setPlayMode('live');
+      setFilter('all');
       setError(null);
     }
   }, [open, initialGameType]);
@@ -38,6 +68,8 @@ export function CreateRoomModal({
   if (!open) return null;
 
   const activeTables = tables.filter((t) => t.active);
+  const selectedManifest = getGameManifest(gameType);
+  const filteredGames = GAME_CATALOG.filter((g) => g.enabled && matchesFilter(g, filter));
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -49,6 +81,7 @@ export function CreateRoomModal({
         body: {
           gameType,
           visibility,
+          playMode: selectedManifest?.supportsAsync ? playMode : 'live',
           discordTableId: discordTableId || null,
           announceInDiscord: webhookConfigured && announceInDiscord,
         },
@@ -81,12 +114,31 @@ export function CreateRoomModal({
             <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Juego
             </label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {GAME_CATALOG.filter((g) => g.enabled).map((g) => (
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilter(f.id)}
+                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                    filter === f.id
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                      : 'border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--text-muted)]'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 max-h-[260px] overflow-y-auto pr-0.5">
+              {filteredGames.map((g) => (
                 <button
                   key={g.id}
                   type="button"
-                  onClick={() => setGameType(g.id)}
+                  onClick={() => {
+                    setGameType(g.id);
+                    if (!g.supportsAsync) setPlayMode('live');
+                  }}
                   className={`flex min-h-[60px] flex-col items-start rounded-xl border px-3 py-2.5 text-left transition ${
                     gameType === g.id
                       ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
@@ -104,6 +156,39 @@ export function CreateRoomModal({
               ))}
             </div>
           </div>
+
+          {selectedManifest?.supportsAsync && (
+            <div className="space-y-2">
+              <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Ritmo de partida
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPlayMode('live')}
+                  className={`flex min-h-[48px] items-center justify-center gap-2 rounded-xl border text-sm font-semibold ${
+                    playMode === 'live'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--border)] bg-[var(--surface-muted)]/60'
+                  }`}
+                >
+                  En directo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlayMode('async')}
+                  className={`flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border px-2 text-xs sm:text-sm font-semibold ${
+                    playMode === 'async'
+                      ? 'border-[var(--accent)] bg-[var(--accent-soft)]'
+                      : 'border-[var(--border)] bg-[var(--surface-muted)]/60'
+                  }`}
+                >
+                  <Clock className="h-4 w-4 shrink-0" />
+                  Asíncrono (14 d.)
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-2">
             <label className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">

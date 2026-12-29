@@ -37,12 +37,17 @@ export function RoomHeader({ room, onLeave }: RoomHeaderProps) {
           <h1 className="font-display truncate text-xl font-bold leading-tight">
             {manifest?.name ?? room.gameType}
           </h1>
-          <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-muted)]">
             <span className="font-mono font-bold tracking-wider text-[var(--text)]">
               {room.code}
             </span>
             <span>·</span>
             <span>Ronda {room.roundNumber}</span>
+            {room.playMode === 'async' && (
+              <span className="rounded-full bg-[var(--accent-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--accent)]">
+                Asíncrono
+              </span>
+            )}
           </div>
         </div>
       </div>

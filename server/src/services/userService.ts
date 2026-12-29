@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import type { SessionResponse, ThemePreference, UserProfile } from '@salon/shared';
 import { db } from '../config/firebase.js';
 import { env } from '../config/env.js';
-import type { AuthContext } from '../middleware/auth.js';
+import { isVerifiedGoogleAuth, type AuthContext } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 const USERS_COL = 'users';
@@ -106,7 +106,7 @@ export async function updateUserPreferences(
 }
 
 export async function isSalonUnlockedForUser(auth: AuthContext): Promise<boolean> {
-  if (auth.isGuest) return false;
+  if (!isVerifiedGoogleAuth(auth)) return false;
   if (!env.salonAccessCode || auth.isAdmin) return true;
   const profile = await getUserProfile(auth.uid);
   return Boolean(profile?.salonUnlocked);

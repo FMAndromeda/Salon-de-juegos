@@ -2,6 +2,7 @@ import type {
   ContentPack,
   GameManifest,
   MatchResult,
+  PlayMode,
   RoomPlayer,
   TurnSummary,
   WinnerCheckResult,
@@ -11,6 +12,8 @@ export interface EngineContext {
   nowMs: number;
   /** Generador pseudoaleatorio inyectable para pruebas deterministas y tiradas autoritativas */
   rng: () => number;
+  /** Modo de ritmo de la sala (live o async) */
+  playMode?: PlayMode;
   /** Reservado para Fases 2 y 3 (bancos JSON personalizados) */
   loadPack?: (packId: string) => Promise<ContentPack | null>;
 }

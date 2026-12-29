@@ -18,6 +18,7 @@ import {
   getGameManifest,
   isValidRoomCode,
   normalizeRoomCode,
+  type GameManifest,
   type GameType,
   type RoomPublicDoc,
 } from '@salon/shared';
@@ -32,6 +33,24 @@ import { AppShell } from '../layout/AppShell';
 import { CreateRoomModal } from './CreateRoomModal';
 import { DiscordVoiceBar } from './DiscordVoiceBar';
 
+type CatalogFilter = 'all' | 'party' | 'puzzle' | 'board' | 'coop';
+
+const CATALOG_FILTERS: Array<{ id: CatalogFilter; label: string }> = [
+  { id: 'all', label: 'Todos' },
+  { id: 'party', label: 'Party y voz' },
+  { id: 'puzzle', label: 'Puzles y quiz' },
+  { id: 'board', label: 'Mesa' },
+  { id: 'coop', label: 'Cooperativos' },
+];
+
+function matchesCatalogFilter(game: GameManifest<any>, filter: CatalogFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'coop') return game.scoringCategory === 'cooperative';
+  if (filter === 'board') return game.engineFamily === 4;
+  if (filter === 'puzzle') return game.scoringCategory === 'puzzle_quiz';
+  return game.id === 'impostor' || game.id === 'quien-soy';
+}
+
 export function LobbyPage() {
   const navigate = useNavigate();
   const { user, session, loading: authLoading, authError, signInWithGoogle, signInAsGuest } =
@@ -45,8 +64,17 @@ export function LobbyPage() {
   const [guestOpen, setGuestOpen] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [createGameType, setCreateGameType] = useState<GameType>('impostor');
+  const [catalogFilter, setCatalogFilter] = useState<CatalogFilter>('all');
   const [adminOpen, setAdminOpen] = useState(false);
   const [webhookConfigured, setWebhookConfigured] = useState(false);
+
+  const filteredCatalog = GAME_CATALOG.filter((g) => matchesCatalogFilter(g, catalogFilter));
+  const sortedMyRooms = [...myRooms].sort((a, b) => {
+    const aTurn = Boolean(user && a.status === 'playing' && a.turn?.activePlayerIds.includes(user.uid));
+    const bTurn = Boolean(user && b.status === 'playing' && b.turn?.activePlayerIds.includes(user.uid));
+    if (aTurn !== bTurn) return aTurn ? -1 : 1;
+    return b.updatedAtMs - a.updatedAtMs;
+  });
 
   useEffect(() => {
     apiRequest<{ discordWebhookConfigured: boolean }>('/config/public', { authenticated: false })
@@ -200,11 +228,29 @@ export function LobbyPage() {
           </section>
 
           <section className="space-y-3">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Juegos disponibles
-            </h2>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Juegos disponibles ({filteredCatalog.length})
+              </h2>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {CATALOG_FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setCatalogFilter(f.id)}
+                    className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                      catalogFilter === f.id
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                        : 'border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {GAME_CATALOG.map((game) => (
+              {filteredCatalog.map((game) => (
                 <article key={game.id} className="card-salon p-5 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="font-display text-xl font-semibold">{game.name}</h3>
@@ -213,7 +259,19 @@ export function LobbyPage() {
                     </span>
                   </div>
                   <p className="text-sm text-[var(--text-muted)]">{game.description}</p>
-                  <p className="text-xs font-medium text-[var(--accent)]">{game.durationLabel}</p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                    <span className="text-[var(--accent)]">{game.durationLabel}</span>
+                    {game.supportsAsync && (
+                      <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] text-[var(--text-muted)]">
+                        Directo / Asíncrono
+                      </span>
+                    )}
+                    {game.scoringCategory === 'cooperative' && (
+                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] text-emerald-700 dark:text-emerald-300">
+                        Cooperativo
+                      </span>
+                    )}
+                  </div>
                 </article>
               ))}
             </div>
@@ -283,13 +341,13 @@ export function LobbyPage() {
           </h2>
           {roomsLoading ? (
             <div className="card-salon p-4 text-sm text-[var(--text-muted)]">Cargando salas...</div>
-          ) : myRooms.length === 0 ? (
+          ) : sortedMyRooms.length === 0 ? (
             <div className="card-salon p-4 text-sm text-[var(--text-muted)]">
               Aún no estás en ninguna partida. Crea una sala o introduce un código para empezar.
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {myRooms.map((room) => {
+              {sortedMyRooms.map((room) => {
                 const manifest = getGameManifest(room.gameType);
                 const isMyTurn = room.turn?.activePlayerIds.includes(user.uid);
                 return (
@@ -297,7 +355,9 @@ export function LobbyPage() {
                     key={room.code}
                     type="button"
                     onClick={() => navigate(`/room/${room.code}`)}
-                    className="card-salon flex flex-col gap-2 p-4 text-left transition hover:border-[var(--accent)]"
+                    className={`card-salon flex flex-col gap-2 p-4 text-left transition hover:border-[var(--accent)] ${
+                      isMyTurn && room.status === 'playing' ? 'border-[var(--accent)]/70' : ''
+                    }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <span className="font-display text-lg font-semibold">
@@ -317,6 +377,11 @@ export function LobbyPage() {
                         {room.status === 'playing' && 'En juego'}
                         {room.status === 'finished' && 'Finalizada'}
                       </span>
+                      {room.playMode === 'async' && (
+                        <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text)]">
+                          Asíncrono
+                        </span>
+                      )}
                       {room.discordTableSnapshot && (
                         <span className="inline-flex items-center gap-1 text-[var(--discord)]">
                           <Headphones className="h-3.5 w-3.5" />
@@ -373,6 +438,11 @@ export function LobbyPage() {
                           <span>
                             {room.memberIds.length}/{room.maxPlayers}
                           </span>
+                          {room.playMode === 'async' && (
+                            <span className="rounded-full bg-[var(--surface-muted)] px-1.5 py-0.5 text-[10px]">
+                              Asíncrono
+                            </span>
+                          )}
                           {room.discordTableSnapshot && (
                             <span className="text-[var(--discord)]">
                               {room.discordTableSnapshot.name}
@@ -429,11 +499,29 @@ export function LobbyPage() {
         {/* Acceso rápido por juego */}
         {!session.isGuest && (
           <section className="space-y-2.5">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Catálogo rápido
-            </h2>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                Catálogo rápido ({filteredCatalog.length})
+              </h2>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {CATALOG_FILTERS.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setCatalogFilter(f.id)}
+                    className={`shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                      catalogFilter === f.id
+                        ? 'border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent)]'
+                        : 'border-[var(--border)] bg-[var(--surface-muted)]/60 text-[var(--text-muted)]'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {GAME_CATALOG.map((game) => (
+              {filteredCatalog.map((game) => (
                 <article key={game.id} className="card-salon flex flex-col justify-between gap-3 p-4">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
@@ -441,6 +529,18 @@ export function LobbyPage() {
                       <span className="text-xs text-[var(--text-muted)]">{game.durationLabel}</span>
                     </div>
                     <p className="text-xs text-[var(--text-muted)]">{game.tagline}</p>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {game.supportsAsync && (
+                        <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+                          Directo / Asíncrono
+                        </span>
+                      )}
+                      {game.scoringCategory === 'cooperative' && (
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                          Cooperativo
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <button
                     type="button"

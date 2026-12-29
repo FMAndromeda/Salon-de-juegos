@@ -97,14 +97,30 @@ export interface UserGameStatsDoc {
   updatedAtMs: number;
 }
 
-/** Reservado para Fase 3: Muro de Récords Grupales para cooperativos */
+export interface GroupRecordRun {
+  matchId: string;
+  roomCode: string;
+  completedPct: number;
+  perfectClear: boolean;
+  durationMs: number;
+  score: number;
+  livesRemaining: number | null;
+  participantNames: string[];
+  finishedAtMs: number;
+}
+
+/** Muro de Récords Grupales para juegos cooperativos (Geografía, Historia, Cine) */
 export interface GroupRecordDoc {
   gameType: GameType;
+  totalRuns: number;
   bestTimeMs: number | null;
   bestCompletionPct: number;
+  bestScore: number;
+  currentStreak: number;
   longestStreak: number;
   perfectClears: number;
   badges: string[];
+  topRuns: GroupRecordRun[];
   updatedAtMs: number;
 }
 

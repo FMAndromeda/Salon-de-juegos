@@ -99,6 +99,7 @@ export function RoomPage() {
     config?: Record<string, unknown>;
     discordTableId?: string | null;
     visibility?: 'lobby' | 'code_only';
+    playMode?: 'live' | 'async';
   }) {
     setIsSubmitting(true);
     setActionError(null);

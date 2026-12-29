@@ -23,15 +23,29 @@ Salón privado multijugador online diseñado *mobile-first* (PWA con altura din�
 - **Ranking híbrido «Copa del Salón» (`/rankings`):** temporadas mensuales (`YYYY-MM`, zona `Europe/Madrid`) + histórico `all-time`, medallero 5/3/1 por podio de juego y tablas por juego con métricas justas por género (etiqueta *Provisional* si `< 3` partidas en *party games*).
 - **Puesta a punto y endurecimiento de API:** control de acceso de salón y filtrado de mesas activas en `GET /api/discord/tables`, limitación de peticiones en lecturas de `/api/packs` y `/api/rankings`, validación estricta de `packId`, ocultación de `inviteUrl` en vistas previas sin sesión y eliminación de `rawByUser` en las respuestas de ranking.
 
+## Fase 3 (implementada)
+
+- **Modo asíncrono por turnos (`playMode: 'live' | 'async'`):** disponible en los clásicos de mesa compatibles con caducidad ampliada a **14 días**, selector *En directo / Asíncrono* al crear o configurar la sala y prioridad visual en *Mis partidas activas* (`¡Tu turno!`).
+- **Motor 4 (clásicos deterministas por turnos):**
+  - **Ajedrez (`ajedrez`):** powered by `chess.js`, reloj Fischer/por jugada sellado en servidor, enroque, al paso, coronación, triple repetición, tablas y cálculo de **Elo** con soporte de empates (`V/E/D`).
+  - **La Oca (`oca`):** tablero español de **63 casillas** en espiral con ocas, puentes, posada, dados, pozo, laberinto, cárcel, calavera y rebote exacto en la 63.
+  - **Parchís (`parchis`):** tablero español de **68 casillas** (2–4 jugadores) con salida obligatoria con 5, barreras, apertura con 6, 6→7 con todas fuera, penalización de tres seises y bonificaciones de `+20` / `+10`.
+  - **Dominó (`domino`):** doble-6 con manos estrictamente privadas (`secrets`), cadena en serpiente adaptable a móvil, robo del pozo, cierre por tranca y modo **parejas 2v2**.
+- **Motor 3 (bloque cooperativo con lotes secretos opcionales):**
+  - **Atlas Cooperativo (`coop-geo`):** mapa mundial SVG ligero (82 países de Natural Earth 110m con *pan & zoom* táctil) por países, capitales o banderas.
+  - **Cronología Cooperativa (`coop-history`):** 72 hitos históricos con años únicos en modo *Línea temporal* (con pista direccional) o *Emparejar fechas*.
+  - **Cine Cooperativo (`coop-cinema`):** 68 películas en lotes biunívocos sin ambigüedad (dirección y bandas sonoras).
+- **Muro de Récords Grupales (`/rankings` → pestaña *Muro grupal*):** almacena en `groupRecords/{gameType}` (mediado por `GET /api/rankings/group-records`) mejor tiempo 100 %, mejor avance, partidas perfectas, rachas, insignias colectivas y top 5 partidas del grupo.
+
 ## Estructura del monorepo
 
 ```text
 Salon-de-juegos/
 ├── shared/          # @salon/shared — Contratos de juegos, DTOs Zod, normalizador español y códigos de sala
 ├── server/          # @salon/server — API Express autoritativa + Firebase Admin SDK + motores puros
-├── client/          # @salon/client — PWA React 19 + Vite + Tailwind CSS v4 (chunks lazy por juego)
-├── docs/            # Diseño de colecciones reservadas para Fases 3 y 4
-├── firestore.rules  # Reglas de seguridad (cliente solo lectura en Fase 1; Fase 2 mediada por backend)
+├── client/          # @salon/client — PWA React 19 + Vite + Tailwind CSS v4 (13 chunks lazy por juego)
+├── docs/            # Diseño de colecciones reservadas para Fase 4
+├── firestore.rules  # Reglas de seguridad (cliente solo lectura en Fase 1; Fases 2–3 mediadas por backend)
 └── firebase-blueprint.json
 ```
 
@@ -40,14 +54,14 @@ Salon-de-juegos/
 Todas las mutaciones pasan por transacciones del backend (`server/src/services/roomService.ts`) y proyectan cada sala en:
 
 1. `rooms/{roomId}` — estado público seguro.
-2. `rooms/{roomId}/secrets/{userId}` — vista privada proyectada por jugador miembro (ej. palabra o ausencia de ella en *El Impostor*, tarjetas de los demás en *Quién soy*, feedback privado en *Pasapalabra* automático y tablero guardado en *Sudoku*).
+2. `rooms/{roomId}/secrets/{userId}` — vista privada proyectada por jugador miembro (ej. palabra o ausencia de ella en *El Impostor*, tarjetas de los demás en *Quién soy*, mano privada en *Dominó*, lotes secretos en cooperativos, feedback privado en *Pasapalabra* automático y tablero guardado en *Sudoku*).
 3. `rooms/{roomId}/serverState/main` — verdad completa del servidor (inaccesible desde clientes).
 
-Los clientes son 100 % solo lectura mediante `onSnapshot` (`allow create, update, delete: if false;`). Las colecciones de Fase 2 (`contentPacks`, `matches`, `userStats`, `seasons`) son solo-servidor y se exponen únicamente mediante `/api/packs` y `/api/rankings`.
+Los clientes son 100 % solo lectura mediante `onSnapshot` (`allow create, update, delete: if false;`). Las colecciones de Fases 2 y 3 (`contentPacks`, `matches`, `userStats`, `seasons`, `groupRecords`) son solo-servidor y se exponen únicamente mediante `/api/packs` y `/api/rankings`.
 
-## Añadir juegos de Fases 3 y 4
+## Añadir juegos de Fase 4
 
-Consulta [docs/FUTURE_PHASES_SCHEMA.md](docs/FUTURE_PHASES_SCHEMA.md) para ver el esquema reservado (`groupRecords`, modo asíncrono) y los 3 pasos para incorporar un nuevo juego sin refactorizar el núcleo de salas:
+Consulta [docs/FUTURE_PHASES_SCHEMA.md](docs/FUTURE_PHASES_SCHEMA.md) para ver el esquema y los 3 pasos para incorporar un nuevo juego sin refactorizar el núcleo de salas:
 
 1. Crear `shared/src/games/<id>/types.ts` y `manifest.ts`, y registrarlo en `shared/src/games/catalog.ts`.
 2. Crear `server/src/games/<id>/engine.ts` implementando `GameEngine` y registrarlo en `server/src/games/registry.ts`.

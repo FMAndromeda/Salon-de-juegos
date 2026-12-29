@@ -1,55 +1,48 @@
-# Esquema de Fases Futuras (Fases 2, 3 y 4)
+# Esquema de Fases (Fases 1–3 activas, Fase 4 pendiente)
 
-En la **Fase 1** únicamente se crean y protegen en `firestore.rules` las 5 colecciones activas (`users`, `discordTables`, `rooms`, `rooms/{roomId}/secrets`, `rooms/{roomId}/serverState`). Este documento reserva el diseño exacto para ampliar a las Fases 2, 3 y 4 sin refactorizar el contrato de juegos ni las salas.
+En las **Fases 1, 2 y 3** ya están activas y protegidas en `firestore.rules` las colecciones `users`, `discordTables`, `rooms`, `rooms/{roomId}/secrets`, `rooms/{roomId}/serverState`, `contentPacks`, `matches`, `userStats`, `seasons` (con `gameRankings` y `standings`) y `groupRecords`. Este documento mantiene la referencia de ampliación para la **Fase 4** (*Hundir la flota*, *Conquista hexagonal* y *Connections*).
 
-## Colecciones reservadas (Fases 2–4)
+## Colecciones (Fases 2–4)
 
-Todas serán de **escritura exclusiva vía backend (Admin SDK)** (`allow write: if false;`):
+Todas son de **acceso exclusivo vía backend (Admin SDK)** (`allow read, write: if false;`):
 
 | Colección | Fase | Propósito | Campos principales |
 | --- | --- | --- | --- |
-| `contentPacks/{packId}` | Fase 2–3 | Mazos JSON personalizados (Impostor, Quién soy, Trivial, Pasapalabra, Cooperativos) | `gameType`, `title`, `description`, `authorUid`, `authorName`, `visibility`, `items[]`, `itemCount`, `updatedAt` |
-| `matches/{matchId}` | Fase 2+ | Historial inmutable de partidas terminadas (`MatchResult`) | `roomId`, `gameType`, `scoringCategory`, `seasonId`, `finishedAt`, `durationMs`, `participantUids[]`, `result` |
-| `userStats/{userId}/games/{gameType}` | Fase 2+ | Estadísticas crudas por usuario Google y juego | `played`, `wins`, `podiums`, `losses`, `draws`, `elo`, `bestScore`, `bestTimeMs`, `avgAccuracy`, `updatedAt` |
-| `seasons/{seasonId}` (+ `gameRankings/{gameType}`, `standings/{userId}`) | Fase 2+ | Temporadas mensuales (`YYYY-MM`) + Copa del Salón (5/3/1 pts por puesto) | `status`, `startsAt`, `endsAt`, `rankings[]`, `medalPoints`, `goldCount`, `silverCount`, `bronzeCount` |
-| `groupRecords/{gameType}` | Fase 3+ | Muro de Récords Grupales (Geografía, Historia, Cine) | `bestTimeMs`, `bestCompletionPct`, `longestStreak`, `perfectClears`, `badges[]`, `topRuns[]`, `updatedAt` |
+| `contentPacks/{packId}` | Activa (Fase 2) | Mazos JSON personalizados (Impostor, Quién soy, Trivial, Pasapalabra) | `gameType`, `title`, `description`, `authorUid`, `authorName`, `itemCount`, `items[]`, `createdAtMs`, `updatedAtMs` |
+| `matches/{matchId}` | Activa (Fase 2+) | Historial inmutable de partidas competitivas y cooperativas (`MatchResult`) | `roomCode`, `gameType`, `scoringCategory`, `seasonId`, `finishedAtMs`, `durationMs`, `participantUids[]`, `result` |
+| `userStats/{userId}/games/{gameType}` | Activa (Fase 2+) | Estadísticas crudas por usuario Google y juego (incl. `elo` y `draws`) | `played`, `wins`, `podiums`, `losses`, `draws`, `elo`, `bestScore`, `bestTimeMs`, `bestAttempts`, `avgAccuracy`, `updatedAtMs` |
+| `seasons/{seasonId}` (+ `gameRankings/{gameType}`, `standings/{userId}`) | Activa (Fase 2+) | Temporadas mensuales (`YYYY-MM`) + histórico `all-time` (Copa del Salón 5/3/1) | `label`, `isAllTime`, `totalMatches`, `rankings[]`, `medalPoints`, `goldCount`, `silverCount`, `bronzeCount` |
+| `groupRecords/{gameType}` | Activa (Fase 3) | Muro de Récords Grupales (Geografía, Historia, Cine) | `totalRuns`, `bestTimeMs`, `bestCompletionPct`, `bestScore`, `currentStreak`, `longestStreak`, `perfectClears`, `badges[]`, `topRuns[]`, `updatedAtMs` |
 
-## Bloques aditivos para `firestore.rules` (cuando se active cada fase)
+## Bloques de `firestore.rules` (acceso exclusivo backend)
 
 ```cel
 match /contentPacks/{packId} {
-  allow get, list: if isGoogleUser() && hasSalonUnlocked();
-  allow write: if false;
+  allow read, write: if false;
 }
 
 match /matches/{matchId} {
-  allow get, list: if isGoogleUser() && hasSalonUnlocked();
-  allow write: if false;
+  allow read, write: if false;
 }
 
 match /userStats/{userId}/games/{gameType} {
-  allow get, list: if isGoogleUser() && hasSalonUnlocked();
-  allow write: if false;
+  allow read, write: if false;
 }
 
 match /seasons/{seasonId} {
-  allow get, list: if isGoogleUser() && hasSalonUnlocked();
-  allow write: if false;
+  allow read, write: if false;
 
   match /gameRankings/{gameType} {
-    allow get, list: if isGoogleUser() && hasSalonUnlocked();
-    allow write: if false;
+    allow read, write: if false;
   }
 
   match /standings/{userId} {
-    allow get, list: if isGoogleUser() && hasSalonUnlocked();
-    allow write: if false;
+    allow read, write: if false;
   }
 }
 
 match /groupRecords/{gameType} {
-  allow get, list: if isGoogleUser() && hasSalonUnlocked();
-  allow write: if false;
+  allow read, write: if false;
 }
 ```
 

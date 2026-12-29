@@ -44,7 +44,11 @@ export async function requireAuth(
     const email = typeof decoded.email === 'string' ? decoded.email.toLowerCase() : null;
     const emailVerified = Boolean(decoded.email_verified);
     const isAdmin = Boolean(
-      !isGuest && email && emailVerified && env.adminEmails.has(email)
+      !isGuest &&
+        provider === 'google.com' &&
+        email &&
+        emailVerified &&
+        env.adminEmails.has(email)
     );
 
     const fallbackName = isGuest ? 'Invitado' : email?.split('@')[0] || 'Jugador';
@@ -74,6 +78,10 @@ export async function requireAuth(
   }
 }
 
+export function isVerifiedGoogleAuth(auth: AuthContext): boolean {
+  return !auth.isGuest && auth.provider === 'google.com' && auth.emailVerified;
+}
+
 export function requireGoogleUser(
   req: Request,
   _res: Response,
@@ -83,7 +91,7 @@ export function requireGoogleUser(
     next(new AppError(401, 'UNAUTHENTICATED', 'Inicia sesión para continuar.'));
     return;
   }
-  if (req.auth.isGuest) {
+  if (!isVerifiedGoogleAuth(req.auth)) {
     next(
       new AppError(
         403,

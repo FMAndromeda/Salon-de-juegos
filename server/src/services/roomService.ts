@@ -4,6 +4,7 @@ import {
   type CreateRoomInput,
   type DiscordTableSnapshot,
   type GameType,
+  type PlayMode,
   type RoomPlayer,
   type RoomPreview,
   type RoomPublicDoc,
@@ -15,11 +16,12 @@ import { db } from '../config/firebase.js';
 import { env } from '../config/env.js';
 import { getGameEngine } from '../games/registry.js';
 import type { EngineContext } from '../games/engine.js';
-import type { AuthContext } from '../middleware/auth.js';
+import { isVerifiedGoogleAuth, type AuthContext } from '../middleware/auth.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { getDiscordTableSnapshot, notifyRoomCreatedInDiscord } from './discordService.js';
 import { getPackForEngine } from './packService.js';
 import { onMatchFinished as defaultOnMatchFinished } from './statsHook.js';
+import { isSalonUnlockedForUser } from './userService.js';
 
 const ROOMS_COL = 'rooms';
 const SECRETS_SUBCOL = 'secrets';
@@ -126,7 +128,7 @@ export const firestoreRoomRepository: RoomRepository = {
   },
 };
 
-function computeExpiresAt(playMode: 'live' | 'async', status: RoomPublicDoc['status'], nowMs: number): number {
+function computeExpiresAt(playMode: PlayMode, status: RoomPublicDoc['status'], nowMs: number): number {
   if (status === 'archived') return nowMs + ARCHIVED_TTL_MS;
   return nowMs + (playMode === 'async' ? ASYNC_TTL_MS : LIVE_TTL_MS);
 }
@@ -152,6 +154,7 @@ export interface RoomServiceDeps {
   notifyDiscord?: typeof notifyRoomCreatedInDiscord;
   loadPack?: EngineContext['loadPack'];
   onMatchFinished?: typeof defaultOnMatchFinished;
+  isSalonUnlocked?: (auth: AuthContext) => Promise<boolean>;
 }
 
 export function createRoomService(deps: RoomServiceDeps) {
@@ -162,9 +165,10 @@ export function createRoomService(deps: RoomServiceDeps) {
   const notifyDiscord = deps.notifyDiscord ?? notifyRoomCreatedInDiscord;
   const loadPack = deps.loadPack ?? getPackForEngine;
   const onMatchFinished = deps.onMatchFinished ?? defaultOnMatchFinished;
+  const checkSalonUnlocked = deps.isSalonUnlocked ?? isSalonUnlockedForUser;
 
-  function buildCtx(): EngineContext {
-    return { nowMs: now(), rng, loadPack };
+  function buildCtx(playMode: PlayMode = 'live', nowMs: number = now()): EngineContext {
+    return { nowMs, rng, playMode, loadPack };
   }
 
   return {
@@ -182,6 +186,8 @@ export function createRoomService(deps: RoomServiceDeps) {
       const discordTableSnapshot = await resolveDiscordTable(input.discordTableId);
       const nowMs = now();
       const displayName = (input.displayName?.trim() || auth.name).slice(0, 30);
+      const playMode: PlayMode =
+        engine.manifest.supportsAsync && input.playMode === 'async' ? 'async' : 'live';
 
       // Limpieza oportunista sin bloquear ni romper la creación si hay un fallo menor
       if (repo.cleanupExpiredRooms) {
@@ -198,7 +204,7 @@ export function createRoomService(deps: RoomServiceDeps) {
           const existing = await tx.getRoom(candidateCode);
           if (existing) return null;
 
-          const expiresAtMs = computeExpiresAt('live', 'waiting', nowMs);
+          const expiresAtMs = computeExpiresAt(playMode, 'waiting', nowMs);
           const room: RoomPublicDoc = {
             id: candidateCode,
             code: candidateCode,
@@ -207,7 +213,7 @@ export function createRoomService(deps: RoomServiceDeps) {
             status: 'waiting',
             visibility: input.visibility,
             isOpenInLobby: computeIsOpenInLobby(input.visibility, 'waiting'),
-            playMode: 'live',
+            playMode,
             hostId: auth.uid,
             memberIds: [auth.uid],
             players: {
@@ -359,10 +365,34 @@ export function createRoomService(deps: RoomServiceDeps) {
       input: UpdateRoomConfigInput
     ): Promise<RoomPublicDoc> {
       const code = normalizeRoomCode(rawCode);
-      const discordTableSnapshot =
-        input.discordTableId === undefined
-          ? undefined
-          : await resolveDiscordTable(input.discordTableId);
+      const existing = await repo.getRoom(code);
+      if (!existing) throw new AppError(404, 'ROOM_NOT_FOUND', 'Sala no encontrada.');
+      if (existing.hostId !== auth.uid) {
+        throw new AppError(403, 'HOST_ONLY', 'Solo el anfitrión puede cambiar la configuración.');
+      }
+      if (existing.status !== 'waiting') {
+        throw new AppError(409, 'INVALID_STATUS', 'No puedes cambiar ajustes con la partida iniciada.');
+      }
+
+      let discordTableSnapshot: DiscordTableSnapshot | null | undefined = undefined;
+      if (input.discordTableId !== undefined) {
+        if (input.discordTableId === null) {
+          discordTableSnapshot = null;
+        } else {
+          if (!isVerifiedGoogleAuth(auth)) {
+            throw new AppError(
+              403,
+              'GOOGLE_ACCOUNT_REQUIRED',
+              'Esta función requiere iniciar sesión con tu cuenta de Google.'
+            );
+          }
+          const unlocked = await checkSalonUnlocked(auth);
+          if (!unlocked) {
+            throw new AppError(403, 'SALON_LOCKED', 'Introduce primero la clave de acceso al salón.');
+          }
+          discordTableSnapshot = await resolveDiscordTable(input.discordTableId);
+        }
+      }
       const nowMs = now();
 
       return repo.runTransaction(async (tx) => {
@@ -378,12 +408,19 @@ export function createRoomService(deps: RoomServiceDeps) {
         if (!engine) throw new AppError(400, 'GAME_NOT_AVAILABLE', 'Juego no disponible.');
 
         const visibility = input.visibility ?? room.visibility;
+        const nextPlayMode: PlayMode =
+          input.playMode !== undefined
+            ? engine.manifest.supportsAsync && input.playMode === 'async'
+              ? 'async'
+              : 'live'
+            : room.playMode;
         const nextConfig =
           input.config !== undefined ? engine.parseConfig(input.config) : room.config;
 
         const updated: RoomPublicDoc = {
           ...room,
           visibility,
+          playMode: nextPlayMode,
           isOpenInLobby: computeIsOpenInLobby(visibility, room.status),
           config: nextConfig,
           discordTableId:
@@ -395,7 +432,7 @@ export function createRoomService(deps: RoomServiceDeps) {
               ? room.discordTableSnapshot
               : discordTableSnapshot,
           updatedAtMs: nowMs,
-          expiresAtMs: computeExpiresAt(room.playMode, room.status, nowMs),
+          expiresAtMs: computeExpiresAt(nextPlayMode, room.status, nowMs),
         };
         tx.setRoom(code, updated);
         return updated;
@@ -451,7 +488,7 @@ export function createRoomService(deps: RoomServiceDeps) {
 
     async startGame(auth: AuthContext, rawCode: string): Promise<RoomPublicDoc> {
       const code = normalizeRoomCode(rawCode);
-      const ctx = buildCtx();
+      const nowMs = now();
 
       return repo.runTransaction(async (tx) => {
         const room = await tx.getRoom(code);
@@ -475,6 +512,7 @@ export function createRoomService(deps: RoomServiceDeps) {
           );
         }
 
+        const ctx = buildCtx(room.playMode, nowMs);
         const parsedConfig = engine.parseConfig(room.config);
         const serverState = await engine.initState(players, parsedConfig, ctx);
         const publicState = engine.projectPublicState(serverState);
@@ -524,7 +562,7 @@ export function createRoomService(deps: RoomServiceDeps) {
 
     async submitMove(auth: AuthContext, rawCode: string, rawMove: unknown): Promise<RoomPublicDoc> {
       const code = normalizeRoomCode(rawCode);
-      const ctx = buildCtx();
+      const nowMs = now();
 
       const txResult = await repo.runTransaction(async (tx) => {
         const room = await tx.getRoom(code);
@@ -544,6 +582,7 @@ export function createRoomService(deps: RoomServiceDeps) {
           throw new AppError(500, 'MISSING_STATE', 'Falta el estado interno de la partida.');
         }
 
+        const ctx = buildCtx(room.playMode, nowMs);
         const move = engine.parseMove(rawMove);
         const validation = engine.validateMove(serverDoc.state, auth.uid, move, ctx);
         if (!validation.ok) {
@@ -609,7 +648,7 @@ export function createRoomService(deps: RoomServiceDeps) {
 
     async tickRoom(auth: AuthContext, rawCode: string): Promise<RoomPublicDoc> {
       const code = normalizeRoomCode(rawCode);
-      const ctx = buildCtx();
+      const nowMs = now();
 
       const txResult = await repo.runTransaction(async (tx) => {
         const room = await tx.getRoom(code);
@@ -627,6 +666,7 @@ export function createRoomService(deps: RoomServiceDeps) {
           return { updated: room, matchResult: null, players: [] as RoomPlayer[] };
         }
 
+        const ctx = buildCtx(room.playMode, nowMs);
         const resolved = engine.resolveTimeout(serverDoc.state, ctx);
         if (!resolved) {
           return { updated: room, matchResult: null, players: [] as RoomPlayer[] };
@@ -688,11 +728,12 @@ export function createRoomService(deps: RoomServiceDeps) {
 
     async leaveRoom(auth: AuthContext, rawCode: string): Promise<{ archived: boolean; room: RoomPublicDoc }> {
       const code = normalizeRoomCode(rawCode);
-      const ctx = buildCtx();
+      const nowMs = now();
 
       const txResult = await repo.runTransaction(async (tx) => {
         const room = await tx.getRoom(code);
         if (!room) throw new AppError(404, 'ROOM_NOT_FOUND', 'Sala no encontrada.');
+        const ctx = buildCtx(room.playMode, nowMs);
         if (!room.memberIds.includes(auth.uid)) {
           return {
             archived: room.status === 'archived',
