@@ -185,6 +185,11 @@ export function computeGameLeaderboard(
           stat.bestTimeMs !== null
             ? `Mejor: ${formatShortTime(stat.bestTimeMs)}`
             : `${stat.bestScore ?? 0} pts`;
+      } else if (gameType === 'connections-race') {
+        metricLabel =
+          stat.bestScore !== null
+            ? `Mejor: ${stat.bestScore} pts · ${formatShortTime(stat.bestTimeMs)}`
+            : `${stat.wins} resueltos`;
       } else if (gameType === 'pasapalabra') {
         metricLabel = `Mejor: ${stat.bestScore ?? 0} aciertos`;
       } else {
@@ -233,6 +238,9 @@ export function computeGameLeaderboard(
         const bt = b.bestTimeMs ?? Infinity;
         if (at !== bt) return at - bt;
         return (b.bestScore ?? 0) - (a.bestScore ?? 0);
+      }
+      if (gameType === 'connections-race') {
+        return (b.bestScore ?? 0) - (a.bestScore ?? 0) || (a.bestTimeMs ?? Infinity) - (b.bestTimeMs ?? Infinity);
       }
       return (b.bestScore ?? 0) - (a.bestScore ?? 0) || (b.avgAccuracy ?? 0) - (a.avgAccuracy ?? 0);
     }

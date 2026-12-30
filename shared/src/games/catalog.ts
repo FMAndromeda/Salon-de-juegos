@@ -12,18 +12,24 @@ import { dominoManifest } from './domino/manifest.js';
 import { coopGeoManifest } from './coop-geo/manifest.js';
 import { coopHistoryManifest } from './coop-history/manifest.js';
 import { coopCinemaManifest } from './coop-cinema/manifest.js';
+import { connectionsRaceManifest } from './connections-race/manifest.js';
+import { hundirFlotaManifest } from './hundir-flota/manifest.js';
+import { conquistaHexManifest } from './conquista-hex/manifest.js';
 
 export const GAME_CATALOG: GameManifest<any>[] = [
   impostorManifest,
   quienSoyManifest,
   wordleRaceManifest,
   sudokuRaceManifest,
+  connectionsRaceManifest,
   trivialManifest,
   pasapalabraManifest,
   ajedrezManifest,
   ocaManifest,
   parchisManifest,
   dominoManifest,
+  hundirFlotaManifest,
+  conquistaHexManifest,
   coopGeoManifest,
   coopHistoryManifest,
   coopCinemaManifest,
@@ -34,12 +40,15 @@ export const GAME_MANIFEST_MAP: Partial<Record<GameType, GameManifest<any>>> = {
   'quien-soy': quienSoyManifest,
   'wordle-race': wordleRaceManifest,
   'sudoku-race': sudokuRaceManifest,
+  'connections-race': connectionsRaceManifest,
   trivial: trivialManifest,
   pasapalabra: pasapalabraManifest,
   ajedrez: ajedrezManifest,
   oca: ocaManifest,
   parchis: parchisManifest,
   domino: dominoManifest,
+  'hundir-flota': hundirFlotaManifest,
+  'conquista-hex': conquistaHexManifest,
   'coop-geo': coopGeoManifest,
   'coop-history': coopHistoryManifest,
   'coop-cinema': coopCinemaManifest,

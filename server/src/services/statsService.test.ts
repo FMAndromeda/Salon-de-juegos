@@ -125,4 +125,31 @@ describe('statsService', () => {
     expect(r2.bestTimeMs).toBe(150_000);
     expect(r2.topRuns[0]?.matchId).toBe('m1');
   });
+
+  it('ordena connections-race por mejor puntuación y desempata por menor tiempo', () => {
+    const base = {
+      displayName: 'Jugador',
+      photoURL: null,
+      gameType: 'connections-race' as const,
+      scoringCategory: 'puzzle_quiz' as const,
+      played: 1,
+      wins: 1,
+      podiums: 1,
+      losses: 0,
+      draws: 0,
+      elo: 1000,
+      rankSum: 1,
+      bestAttempts: null,
+      accuracySum: 1,
+      accuracyCount: 1,
+      updatedAtMs: 1000,
+    };
+    const board = computeGameLeaderboard('connections-race', 'puzzle_quiz', {
+      u1: { ...base, uid: 'u1', displayName: 'Ana', bestScore: 950, bestTimeMs: 90_000 },
+      u2: { ...base, uid: 'u2', displayName: 'Beto', bestScore: 1080, bestTimeMs: 110_000 },
+      u3: { ...base, uid: 'u3', displayName: 'Clara', bestScore: 1080, bestTimeMs: 75_000 },
+    });
+    expect(board.map((r) => r.uid)).toEqual(['u3', 'u2', 'u1']);
+    expect(board[0]?.metricLabel).toBe('Mejor: 1080 pts · 1:15');
+  });
 });

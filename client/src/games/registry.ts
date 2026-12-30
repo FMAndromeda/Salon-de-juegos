@@ -22,6 +22,9 @@ const GAME_LOADERS: Partial<Record<GameType, ModuleLoader>> = {
   'coop-geo': () => import('./coop-geo'),
   'coop-history': () => import('./coop-history'),
   'coop-cinema': () => import('./coop-cinema'),
+  'connections-race': () => import('./connections-race'),
+  'hundir-flota': () => import('./hundir-flota'),
+  'conquista-hex': () => import('./conquista-hex'),
 };
 
 const lazyCache = new Map<GameType, React.LazyExoticComponent<React.ComponentType<any>>>();

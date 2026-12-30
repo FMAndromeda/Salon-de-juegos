@@ -1,6 +1,6 @@
-# Esquema de Fases (Fases 1–3 activas, Fase 4 pendiente)
+# Esquema de Fases (Fases 1–4 activas, 16 juegos)
 
-En las **Fases 1, 2 y 3** ya están activas y protegidas en `firestore.rules` las colecciones `users`, `discordTables`, `rooms`, `rooms/{roomId}/secrets`, `rooms/{roomId}/serverState`, `contentPacks`, `matches`, `userStats`, `seasons` (con `gameRankings` y `standings`) y `groupRecords`. Este documento mantiene la referencia de ampliación para la **Fase 4** (*Hundir la flota*, *Conquista hexagonal* y *Connections*).
+En las **Fases 1, 2, 3 y 4** están activos los 16 juegos de los 5 motores (*El Impostor*, *Quién soy*, *Wordle*, *Sudoku*, *Connections en carrera*, *Trivial*, *Pasapalabra*, *Ajedrez*, *La Oca*, *Parchís*, *Dominó*, *Hundir la flota*, *Conquista hexagonal*, *Atlas Cooperativo*, *Cronología Cooperativa* y *Cine Cooperativo*) junto con las colecciones `users`, `discordTables`, `rooms`, `rooms/{roomId}/secrets`, `rooms/{roomId}/serverState`, `contentPacks`, `matches`, `userStats`, `seasons` (con `gameRankings` y `standings`) y `groupRecords`.
 
 ## Colecciones (Fases 2–4)
 

@@ -34,19 +34,21 @@ import { AccessCodeGate } from '../auth/AccessCodeGate';
 import { AppShell } from '../layout/AppShell';
 import { DiscordVoiceBar } from './DiscordVoiceBar';
 
-type CatalogFilter = 'all' | 'party' | 'puzzle' | 'board' | 'coop';
+type CatalogFilter = 'all' | 'party' | 'puzzle' | 'board' | 'strategy' | 'coop';
 
 const CATALOG_FILTERS: Array<{ id: CatalogFilter; label: string }> = [
   { id: 'all', label: 'Todos' },
   { id: 'party', label: 'Party y voz' },
   { id: 'puzzle', label: 'Puzles y quiz' },
   { id: 'board', label: 'Mesa' },
+  { id: 'strategy', label: 'Estrategia' },
   { id: 'coop', label: 'Cooperativos' },
 ];
 
 function matchesCatalogFilter(game: GameManifest<any>, filter: CatalogFilter): boolean {
   if (filter === 'all') return true;
   if (filter === 'coop') return game.scoringCategory === 'cooperative';
+  if (filter === 'strategy') return game.engineFamily === 5;
   if (filter === 'board') return game.engineFamily === 4;
   if (filter === 'puzzle') return game.scoringCategory === 'puzzle_quiz';
   return game.id === 'impostor' || game.id === 'quien-soy';

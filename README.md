@@ -37,15 +37,23 @@ Salón privado multijugador online diseñado *mobile-first* (PWA con altura din�
   - **Cine Cooperativo (`coop-cinema`):** 68 películas en lotes biunívocos sin ambigüedad (dirección y bandas sonoras).
 - **Muro de Récords Grupales (`/rankings` → pestaña *Muro grupal*):** almacena en `groupRecords/{gameType}` (mediado por `GET /api/rankings/group-records`) mejor tiempo 100 %, mejor avance, partidas perfectas, rachas, insignias colectivas y top 5 partidas del grupo.
 
+## Fase 4 (implementada)
+
+- **Motor 2 (carrera con semilla compartida):**
+  - **Connections en carrera (`connections-race`):** 24 tableros curados en español (4 dificultades por color: amarillo, verde, azul y morado), reto diario opcional (`Europe/Madrid`), pista *¡A solo una palabra!*, duplicados sin penalización, mezcla local y bloques de progreso en directo.
+- **Motor 5 (estrategia táctica avanzada, directo y asíncrono):**
+  - **Hundir la flota (`hundir-flota`):** duelo naval táctico (8×8 o 10×10) con despliegue secreto en `secrets/{userId}`, energía por turno y habilidades opcionales (**Sonar 3×3** con informe privado, **Salva en cruz** y **Reparación**), turno extra opcional al acertar y Elo de duelo.
+  - **Conquista hexagonal (`conquista-hex`):** mapa hexagonal procedural de 20 o 28 casillas con regiones bonificadas, combate estilo Risk con dados, reagrupado conectado por BFS, *pan & zoom* táctil y límite de rondas opcional.
+
 ## Estructura del monorepo
 
 ```text
 Salon-de-juegos/
 ├── shared/          # @salon/shared — Contratos de juegos, DTOs Zod, normalizador español y códigos de sala
-├── server/          # @salon/server — API Express autoritativa + Firebase Admin SDK + motores puros
-├── client/          # @salon/client — PWA React 19 + Vite + Tailwind CSS v4 (13 chunks lazy por juego)
-├── docs/            # Diseño de colecciones reservadas para Fase 4
-├── firestore.rules  # Reglas de seguridad (cliente solo lectura en Fase 1; Fases 2–3 mediadas por backend)
+├── server/          # @salon/server — API Express autoritativa + Firebase Admin SDK + motores puros (16 juegos)
+├── client/          # @salon/client — PWA React 19 + Vite + Tailwind CSS v4 (16 chunks lazy por juego)
+├── docs/            # Referencia de colecciones y arquitectura de motores
+├── firestore.rules  # Reglas de seguridad (cliente solo lectura; colecciones de métricas/bancos solo backend)
 └── firebase-blueprint.json
 ```
 
@@ -54,12 +62,12 @@ Salon-de-juegos/
 Todas las mutaciones pasan por transacciones del backend (`server/src/services/roomService.ts`) y proyectan cada sala en:
 
 1. `rooms/{roomId}` — estado público seguro.
-2. `rooms/{roomId}/secrets/{userId}` — vista privada proyectada por jugador miembro (ej. palabra o ausencia de ella en *El Impostor*, tarjetas de los demás en *Quién soy*, mano privada en *Dominó*, lotes secretos en cooperativos, feedback privado en *Pasapalabra* automático y tablero guardado en *Sudoku*).
+2. `rooms/{roomId}/secrets/{userId}` — vista privada proyectada por jugador miembro (ej. palabra o ausencia de ella en *El Impostor*, tarjetas de los demás en *Quién soy*, mano privada en *Dominó*, flota y pings de Sonar en *Hundir la flota*, categorías resueltas en *Connections*, lotes secretos en cooperativos, feedback privado en *Pasapalabra* automático y tablero guardado en *Sudoku*).
 3. `rooms/{roomId}/serverState/main` — verdad completa del servidor (inaccesible desde clientes).
 
-Los clientes son 100 % solo lectura mediante `onSnapshot` (`allow create, update, delete: if false;`). Las colecciones de Fases 2 y 3 (`contentPacks`, `matches`, `userStats`, `seasons`, `groupRecords`) son solo-servidor y se exponen únicamente mediante `/api/packs` y `/api/rankings`.
+Los clientes son 100 % solo lectura mediante `onSnapshot` (`allow create, update, delete: if false;`). Las colecciones de Fases 2–4 (`contentPacks`, `matches`, `userStats`, `seasons`, `groupRecords`) son solo-servidor y se exponen únicamente mediante `/api/packs` y `/api/rankings`.
 
-## Añadir juegos de Fase 4
+## Cómo añadir nuevos juegos
 
 Consulta [docs/FUTURE_PHASES_SCHEMA.md](docs/FUTURE_PHASES_SCHEMA.md) para ver el esquema y los 3 pasos para incorporar un nuevo juego sin refactorizar el núcleo de salas:
 
